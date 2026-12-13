@@ -203,6 +203,21 @@ internal fun Modifier.opticalSurface(
     ).clip(shape).glassRim(shape, polished)
 }
 
+@Composable
+internal fun Modifier.dockGlassSurface(exportedBackdrop: LayerBackdrop? = null): Modifier =
+    opticalSurface(CircleShape, LocalDocklyColors.current.dockBackground, polished = true, exportedBackdrop = exportedBackdrop)
+
+/** Broad PDF surfaces use the dock's polished rim with an inexpensive, legible tint. */
+internal fun Modifier.pdfGlassPanel(shape: Shape): Modifier = clip(shape)
+    .background(
+        Brush.verticalGradient(
+            0f to GlassStyle.pdfPanelHighlight,
+            0.28f to GlassStyle.pdfPanelTint,
+            1f to GlassStyle.pdfPanelBase
+        )
+    )
+    .glassRim(shape, polished = true)
+
 internal fun Modifier.dialogSurface(colors: DocklyColors, shape: Shape): Modifier =
     if (colors.isGlass) clip(shape).background(GlassStyle.modalBackground).glassRim(shape)
     else docklySurface(colors, shape)

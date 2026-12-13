@@ -1,0 +1,130 @@
+package com.enjale.docly.ui.pdf
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.enjale.docly.R
+import com.enjale.docly.engine.pdf.AndroidPdfToolsEngine
+import com.enjale.docly.engine.pdf.PdfExport
+import com.enjale.docly.engine.pdf.PdfPreview
+import com.enjale.docly.engine.pdf.PdfToolError
+import com.enjale.docly.engine.pdf.PdfToolException
+import com.enjale.docly.engine.pdf.PdfToolRequest
+import com.enjale.docly.engine.pdf.PdfToolsEngine
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.EmptyCoroutineContext
+
+internal class PdfToolsViewModel(application: Application) : AndroidViewModel(application) {
+    private val engine: PdfToolsEngine = AndroidPdfToolsEngine(application)
+    val editor = PdfEditorState()
+
+    sealed interface State {
+        data object Idle : State
+        data object Preparing : State
+        data class Ready(val export: PdfExport, val saveFailed: Boolean = false) : State
+        data class ChoosingDestination(val export: PdfExport) : State
+        data class Saving(val export: PdfExport) : State
+        data object Saved : State
+        data class Failed(val message: Int) : State
+    }
+
+    var state by mutableStateOf<State>(State.Idle)
+        private set
+
+    fun prepare(request: PdfToolRequest) {
+        if (state != State.Idle) return
+        state = State.Preparing
+        viewModelScope.launch {
+            var staged: PdfExport? = null
+            try {
+                val export = withContext(Dispatchers.IO) { engine.prepare(request).also { staged = it } }
+                state = State.Ready(export)
+                staged = null
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                state = State.Failed(error.messageResource())
+            } finally {
+                withContext(NonCancellable + Dispatchers.IO) { staged?.file?.delete() }
+            }
+        }
+    }
+
+    fun startSave(): PdfExport? {
+        val ready = state as? State.Ready ?: return null
+        state = State.ChoosingDestination(ready.export)
+        return ready.export
+    }
+
+    fun onDestination(uri: Uri?) {
+        val pending = state as? State.ChoosingDestination ?: return
+        val export = pending.export
+        if (uri == null) {
+            state = State.Ready(export)
+            return
+        }
+        state = State.Saving(export)
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { engine.save(export, uri) }
+                state = State.Saved
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                state = State.Ready(export, saveFailed = true)
+            } finally {
+                if (state !is State.Ready) {
+                    withContext(NonCancellable + Dispatchers.IO) { export.file.delete() }
+                }
+            }
+        }
+    }
+
+    fun dismiss() {
+        when (val current = state) {
+            is State.Ready -> discard(current.export)
+            State.Saved, is State.Failed -> Unit
+            else -> return
+        }
+        state = State.Idle
+    }
+
+    suspend fun preview(export: PdfExport, page: Int): PdfPreview =
+        withContext(Dispatchers.IO) { engine.preview(export, page) }
+
+    suspend fun editorImage(uri: Uri): Bitmap = withContext(Dispatchers.IO) { engine.editorImage(uri) }
+
+    override fun onCleared() {
+        when (val current = state) {
+            is State.Ready -> discard(current.export)
+            is State.ChoosingDestination -> discard(current.export)
+            else -> Unit
+        }
+        super.onCleared()
+    }
+
+    private fun discard(export: PdfExport) {
+        Dispatchers.IO.dispatch(EmptyCoroutineContext) { export.file.delete() }
+    }
+
+    private fun Exception.messageResource(): Int =
+        when ((this as? PdfToolException)?.error) {
+            PdfToolError.InvalidImage -> R.string.pdf_tools_invalid_image
+            PdfToolError.TextOverflow -> R.string.pdf_tools_text_overflow
+            PdfToolError.UnsupportedOffice -> R.string.pdf_tools_office_unsupported
+            PdfToolError.InvalidOffice -> R.string.pdf_tools_office_invalid
+            PdfToolError.OfficeTooLarge -> R.string.pdf_tools_office_large
+            PdfToolError.OfficeEngineUnavailable -> R.string.pdf_tools_office_engine_unavailable
+            PdfToolError.OfficeConversionFailed -> R.string.pdf_tools_office_conversion_failed
+            null -> R.string.pdf_tools_prepare_failed
+        }
+}

@@ -1,4 +1,4 @@
-package com.enjale.docly.ui
+package com.enjale.docly.ui.pdf
 
 import android.graphics.Bitmap
 import android.net.Uri

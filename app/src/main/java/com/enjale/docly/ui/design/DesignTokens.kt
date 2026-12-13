@@ -1,5 +1,6 @@
 package com.enjale.docly.ui.design
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -160,6 +161,7 @@ object DocklyTypography {
     val nav = 11.sp
 }
 object DocklyMotion {
+    val glide = CubicBezierEasing(0.32f, 0.06f, 0.32f, 1f)
     const val pressedScale = 0.97f
     const val selectionDurationMillis = 220
     const val surfaceDurationMillis = 180
@@ -170,6 +172,10 @@ object DocklyMotion {
     const val dockPressMillis = 130
     const val dockPressScale = 0.93f
     const val dockStretch = 0.18f
+    const val editorSheetEnterMillis = 340
+    const val editorSheetExitMillis = 240
+    const val editorSheetSettleMillis = 210
+    const val editorImeSettleMillis = 80L
 }
 
 object DocklyDocumentColors {
@@ -219,6 +225,71 @@ internal object LibraryLayout {
     val trailingWidth = 48.dp
 }
 
+internal object PdfEditorLayout {
+    val paper = Color.White
+    val paperInk = Color.Black
+    val selection = DocklyPalette.light.primary
+    val workspaceLightTop = Color(0xFFF1F1FD)
+    val workspaceLightBottom = Color(0xFFE0E3FA)
+    val workspaceCornerLight = Color(0xFFD9DDFC)
+    val inspectorLightTop = Color(0xFFFAFAFF)
+    val inspectorLightBottom = Color(0xFFF0F1FC)
+    val editorTileLight = Color(0xFFE8E9F9)
+    val activeTileLight = Color(0xFFDADDFB)
+    val controlBorderLight = Color(0xFFD6DAF2)
+    val editorSheetScrim = Color(0xFF20245A).copy(alpha = 0.18f)
+    val sheetPrimary = Color(0xFF574CE6)
+    val sheetPrimaryInk = Color.White
+    val sheetBadgeStart = Color(0xFFDED7FF)
+    val sheetBadgeEnd = Color(0xFFCCD9FF)
+    val sheetAccentInk = Color(0xFF392CCC)
+    val sheetHandle = Color(0xFFB5B8D9)
+    val sheetHeading = 21.sp
+    val sheetBadgeSize = 54.dp
+    val sheetShapeHeight = 78.dp
+    val sheetThumbnailWidth = 56.dp
+    val sheetMaxHeight = 700.dp
+    val sheetMaxWidth = 600.dp
+    val sheetDragDismissDistance = 72.dp
+    val sheetDragDismissVelocity = 850.dp
+    const val sheetHeightFraction = 0.68f
+    const val textSheetHeightFraction = 0.77f
+    val sheetHandleWidth = 30.dp
+    val sheetHandleHeight = 4.dp
+    val sheetSwatch = 26.dp
+    val deleteTileLight = Color(0xFFF9EAF0)
+    val colorSweep = listOf(
+        Color(0xFFE35B71), Color(0xFFF3C667), Color(0xFF61C399),
+        Color(0xFF589EF0), Color(0xFF9C74D4), Color(0xFFE35B71)
+    )
+    val paperShadowLight = Color(0xFF7986CF).copy(alpha = 0.22f)
+    val startIconTile = 60.dp
+    val toolIcon = 21.dp
+    val headerIcon = 22.dp
+    val headerTitle = 20.sp
+    val toolLabel = 12.sp
+    val pageCounter = 13.sp
+    val headerControl = 48.dp
+    val topToolHeight = 58.dp
+    val glassRailHeight = 66.dp
+    val panelTileHeight = 60.dp
+    val panelMaxHeight = 312.dp
+    val panelControlHeight = 36.dp
+    val panelOuterCorner = 26.dp
+    val panelInnerCorner = 14.dp
+    val pageSideInset = 26.dp
+    val pageTopInset = 14.dp
+    val paperCorner = 4.dp
+    val paperElevation = 5.dp
+    val navigatorWidth = 220.dp
+    val navigatorHeight = 52.dp
+    val handle = 10.dp
+    val maxPageWidth = 520.dp
+    val selectionBorder = 2.dp
+    val resizeTouchTarget = 48.dp
+    val resizeKnob = 16.dp
+}
+
 internal object GlassStyle {
     val azure = Color(0xD76BBDFD)
     val cyan = Color(0xBF52A6E0)
@@ -239,6 +310,11 @@ internal object GlassStyle {
     val surfaceBottom = Color(0x77243E6A)
     val floatingTint = Color(0x66537CB2)
     val modalBackground = Color(0xFF223D69)
+    val pdfPanelHighlight = Color(0xDF354E80)
+    val pdfPanelTint = Color(0xE2233C66)
+    val pdfPanelBase = Color(0xEE192E54)
+    val pdfControlTint = Color(0x505F88BA)
+    val pdfControlBorder = Color(0x80A8C7F0)
     val frostedBlur = 14.dp
     val refractiveBlur = 4.dp
     val selectionLensHeight = 12.dp

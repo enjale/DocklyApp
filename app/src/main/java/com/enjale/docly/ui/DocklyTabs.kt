@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.enjale.docly.ui.design.DocklyDimensions
+import com.enjale.docly.ui.pdf.PdfToolsScreen
 
 /**
  * The five small tabs keep their measured layouts and scroll state. Reading the
@@ -23,7 +24,13 @@ import com.enjale.docly.ui.design.DocklyDimensions
  * Keep the document viewer and its resources outside this cache.
  */
 @Composable
-internal fun DocklyTabs(selected: () -> Int, onOpen: () -> Unit, onAppearance: () -> Unit) {
+internal fun DocklyTabs(
+    selected: () -> Int,
+    onOpen: () -> Unit,
+    onAppearance: () -> Unit,
+    onCreatePdf: () -> Unit,
+    onConvertPdf: () -> Unit
+) {
     // Draw Home first, then prepare one lightweight tab per frame. A tap always
     // takes priority over the warm-up order.
     var prepared by remember { mutableIntStateOf(0) }
@@ -44,7 +51,9 @@ internal fun DocklyTabs(selected: () -> Int, onOpen: () -> Unit, onAppearance: (
         Box(Modifier.tab(0)) { DocklyHomeScreen(onOpen = onOpen, onFormat = {}) }
         if (prepared >= 1 || selected() == 1) Box(Modifier.tab(1)) { FilesScreen(onOpen = onOpen) }
         if (prepared >= 2 || selected() == 2) Box(Modifier.tab(2)) { FavoritesScreen() }
-        if (prepared >= 3 || selected() == 3) Box(Modifier.tab(3)) { PdfToolsScreen() }
+        if (prepared >= 3 || selected() == 3) Box(Modifier.tab(3)) {
+            PdfToolsScreen(onCreate = onCreatePdf, onConvert = onConvertPdf)
+        }
         if (prepared >= 4 || selected() == 4) Box(Modifier.tab(4)) { SettingsScreen(onAppearance) }
     }
 }

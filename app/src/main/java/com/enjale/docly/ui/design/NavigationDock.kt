@@ -1,7 +1,6 @@
 package com.enjale.docly.ui.design
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -50,8 +49,6 @@ private val destinations = listOf(
     "Settings" to DockSymbol.Settings
 )
 
-private val glide = CubicBezierEasing(0.32f, 0.06f, 0.32f, 1f)
-
 @Composable
 fun DocklyNavigationDock(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalDocklyColors.current
@@ -74,7 +71,7 @@ fun DocklyNavigationDock(selected: Int, onSelect: (Int) -> Unit, modifier: Modif
         if (!isDragging) {
             val distance = abs(selected - position.value)
             if (distance > 0f) {
-                position.animateTo(selected.toFloat(), tween(DocklyMotion.dockSlideMillis(distance), easing = glide))
+                position.animateTo(selected.toFloat(), tween(DocklyMotion.dockSlideMillis(distance), easing = DocklyMotion.glide))
             }
         }
     }
@@ -111,12 +108,7 @@ fun DocklyNavigationDock(selected: Int, onSelect: (Int) -> Unit, modifier: Modif
         null
     }
     val dockSurface = if (colors.isGlass) {
-        Modifier.opticalSurface(
-            CircleShape,
-            colors.dockBackground,
-            polished = true,
-            exportedBackdrop = dockBackdrop
-        )
+        Modifier.dockGlassSurface(dockBackdrop)
     } else {
         val shadow = if (light) Modifier.lightShadow(colors.shadow, floating = true)
         else Modifier.shadow(3.dp, CircleShape)
@@ -181,7 +173,7 @@ private fun DockTab(
     )
     val emphasis by animateFloatAsState(
         if (selected) 1f else 0f,
-        tween(DocklyMotion.dockTintDurationMillis, easing = glide),
+        tween(DocklyMotion.dockTintDurationMillis, easing = DocklyMotion.glide),
         label = "Dock emphasis"
     )
     Column(
