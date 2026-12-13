@@ -4,27 +4,28 @@
 
 Dockly es un visor nativo de documentos y kit de herramientas PDF para Android, orientado al trabajo privado y sin conexión. El proyecto utiliza Kotlin y Jetpack Compose para reunir en una sola aplicación la visualización de documentos, la gestión de archivos, los favoritos y las herramientas PDF.
 
-> **Estado del desarrollo:** Dockly continúa en construcción y actualmente representa aproximadamente el **2% de la visión planificada del proyecto**. Todavía no hay un APK público porque la aplicación sigue en desarrollo y no se ha publicado una versión estable.
+> **Estado del desarrollo:** Dockly continúa en construcción y representa aproximadamente el **15% de la visión planificada del proyecto**. Es una estimación general del alcance, no una medida de preparación para lanzamiento. Aún no hay un APK público ni una versión estable.
 
 ## Progreso actual
 
 - Base nativa de Android con Kotlin y Jetpack Compose.
-- Sistema visual Dockly con temas claro, oscuro y Liquid Glass en evolución.
-- Dock de navegación personalizado y componentes Compose reutilizables.
-- Pantallas iniciales Home, Files, Favorites, PDF Tools y Settings.
-- Selección local de archivos mediante Android Storage Access Framework.
-- Lectura inicial de PDF mediante `PdfRenderer` de Android.
-- Contratos base para futuros motores documentales.
+- Sistema visual Dockly con apariencias clara, oscura y Liquid Glass, un dock compartido y componentes Compose reutilizables.
+- Pantallas nativas Home, Files, Favorites, PDF Tools y Settings. Files y Favorites todavía muestran contenido de ejemplo.
+- Selección local de documentos mediante Android Storage Access Framework.
+- Visualización de PDF y vistas previas dentro de la app mediante `PdfRenderer` de Android.
+- Creación de PDF con texto editable y formato, imágenes, formas, enlaces, páginas y plantillas, con guardado mediante el selector del sistema.
+- Conversión sin conexión de DOCX, XLSX y PPTX a PDF mediante LibreOfficeKit, con vista previa antes de guardar.
+- Contratos separados para los motores de PDF y conversión de Office.
 
 ## Todavía no disponible
 
-- Renderizado de documentos Office: DOC, DOCX, XLS, XLSX, PPT y PPTX.
-- Historial persistente de documentos recientes y favoritos.
-- Creación, edición, conversión y compresión avanzada de PDF.
-- Escaneo, firma y protección de documentos.
+- Visualización y edición general de documentos Office, incluidos DOC, XLS y PPT.
+- Historial persistente, favoritos y catálogo real de archivos.
+- Compresión de PDF, escaneo, firma y protección de documentos.
+- Validación completa en dispositivos del diseño del editor PDF, fidelidad de exportación y conversión de archivos Office representativos.
 - APK público o versión estable.
 
-Las funciones que no aparecen como disponibles no deben interpretarse como funcionalidades terminadas.
+El 15% refleja bases y herramientas implementadas frente a una visión de producto más amplia. No significa que todas las funciones hayan completado la validación en dispositivos o estén listas para publicarse.
 
 ## Desarrollo
 

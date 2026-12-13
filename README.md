@@ -4,27 +4,28 @@
 
 Dockly is a native Android document viewer and PDF toolkit focused on private, offline work. The project is built with Kotlin and Jetpack Compose and aims to bring document viewing, file management, favorites, and PDF tools together in one application.
 
-> **Development status:** Dockly is actively being built and is currently around **2% of the planned project vision**. There is no public APK yet because the application is still in development and no stable release has been published.
+> **Development status:** Dockly is actively being built and is approximately **15% of the planned project vision**. This is a broad project estimate, not a measure of release readiness. There is no public APK or stable release yet.
 
 ## Current progress
 
 - Native Android foundation with Kotlin and Jetpack Compose.
-- Dockly visual system with Light, Dark, and Liquid Glass themes in progress.
-- Custom navigation dock and reusable Compose components.
-- Initial Home, Files, Favorites, PDF Tools, and Settings screens.
-- Local file selection through Android Storage Access Framework.
-- Initial PDF viewing through Android `PdfRenderer`.
-- Base contracts for future document engines.
+- Dockly visual system with Light, Dark, and Liquid Glass appearances, including a shared dock and reusable Compose components.
+- Native Home, Files, Favorites, PDF Tools, and Settings screens. Files and Favorites still use sample content.
+- Local document selection through Android Storage Access Framework.
+- PDF viewing and in-app previews through Android `PdfRenderer`.
+- PDF creation with editable text, formatting, images, shapes, links, pages, and templates, followed by saving through the system file picker.
+- Offline DOCX, XLSX, and PPTX to PDF conversion through LibreOfficeKit, with an in-app preview before saving.
+- Separate document engine contracts for PDF and Office conversion.
 
 ## Not available yet
 
-- Office document rendering for DOC, DOCX, XLS, XLSX, PPT, and PPTX.
-- Persistent recent documents and favorites.
-- Advanced PDF creation, editing, conversion, and compression.
-- Scanning, signing, and document protection.
+- General Office document viewing and editing, including DOC, XLS, and PPT.
+- Persistent recent documents, favorites, and real file-library indexing.
+- PDF compression, scanning, signing, and document protection.
+- Full device validation of PDF editor appearance, export fidelity, and Office conversion across representative files.
 - Public APK or stable release.
 
-Features that are not listed as available must not be interpreted as completed functionality.
+The 15% estimate reflects implemented foundations and tools across a wider planned product. It does not mean every listed feature has completed device or release validation.
 
 ## Vision
 
