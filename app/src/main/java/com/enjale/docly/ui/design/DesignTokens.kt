@@ -1,0 +1,251 @@
+package com.enjale.docly.ui.design
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+enum class AppearanceMode { Light, Dark, LiquidGlass }
+enum class GlassQuality { High, Balanced, Low }
+
+enum class DocklyAccent(val value: Color) {
+    Blue(Color(0xFF1769FF)), Sky(Color(0xFF0EA5E9)), Purple(Color(0xFF8B5CF6)),
+    Green(Color(0xFF22C55E)), Teal(Color(0xFF14B8A6)), Orange(Color(0xFFF97316)),
+    Pink(Color(0xFFEC4899)), Red(Color(0xFFEF4444)), Graphite(Color(0xFF64748B))
+}
+
+@Immutable
+data class GlassConfiguration(
+    val quality: GlassQuality = GlassQuality.Balanced,
+    val blurRadius: Dp = 12.dp,
+    val refraction: Dp = 2.dp,
+    val surfaceOpacity: Float = 0.15f,
+    val borderOpacity: Float = 0.40f,
+    val highlightOpacity: Float = 0.70f,
+    val reduceTransparency: Boolean = false
+)
+
+@Immutable
+data class DocklyColors(
+    val background: Color, val backgroundSecondary: Color, val surface: Color, val surfaceSecondary: Color,
+    val surfaceVariant: Color, val primary: Color, val primaryPressed: Color, val primaryContainer: Color,
+    val textPrimary: Color, val textSecondary: Color, val textDisabled: Color, val border: Color,
+    val divider: Color, val iconPrimary: Color, val iconSecondary: Color, val dockBackground: Color,
+    val dockSelected: Color, val dockSelectedIcon: Color, val shadow: Color, val gradientStart: Color,
+    val gradientMiddle: Color, val gradientEnd: Color, val isGlass: Boolean = false,
+    val glassSurface: Color = Color.Transparent, val glassBorder: Color = Color.Transparent
+)
+
+object DocklyPalette {
+    val light = DocklyColors(
+        background = Color(0xFFF4F5F9),
+        backgroundSecondary = Color(0xFFFAFAFA),
+        surface = Color.White,
+        surfaceSecondary = Color(0xFFF7F7F8),
+        surfaceVariant = Color(0xFFE9ECF3),
+        primary = Color(0xFF1769FF),
+        primaryPressed = Color(0xFF0054DB),
+        primaryContainer = Color(0xFFEAF2FF),
+        textPrimary = Color(0xFF101426),
+        textSecondary = Color(0xFF526079),
+        textDisabled = Color(0xFF929BAE),
+        border = Color(0xFFEBEDF3),
+        divider = Color(0xFFE4E6EA),
+        iconPrimary = Color(0xFF101426),
+        iconSecondary = Color(0xFF526079),
+        dockBackground = Color.White,
+        dockSelected = Color(0xFFE1EDFF),
+        dockSelectedIcon = Color(0xFF075CD6),
+        shadow = Color(0xFF182B60),
+        gradientStart = Color.White,
+        gradientMiddle = Color.White,
+        gradientEnd = Color.White
+    )
+    val dark = DocklyColors(
+        background = Color(0xFF0D111A),
+        backgroundSecondary = Color(0xFF111722),
+        surface = Color(0xFF191F2B),
+        surfaceSecondary = Color(0xFF1D2533),
+        surfaceVariant = Color(0xFF222B3A),
+        primary = Color(0xFF73A8FF),
+        primaryPressed = Color(0xFF91BBFF),
+        primaryContainer = Color(0xFF1B355D),
+        textPrimary = Color(0xFFF5F7FF),
+        textSecondary = Color(0xFFB7C1D3),
+        textDisabled = Color(0xFF8794AC),
+        border = Color(0xFF2B3545),
+        divider = Color(0xFF2B3545),
+        iconPrimary = Color(0xFFF5F7FF),
+        iconSecondary = Color(0xFFB7C1D3),
+        dockBackground = Color(0xFF171E29),
+        dockSelected = Color(0xFF21416C),
+        dockSelectedIcon = Color(0xFFD2E5FF),
+        shadow = Color.Black,
+        gradientStart = Color(0xFF0D111A),
+        gradientMiddle = Color(0xFF0D111A),
+        gradientEnd = Color(0xFF0D111A)
+    )
+
+    val liquidGlass = DocklyColors(
+        background = Color(0xFF193762),
+        backgroundSecondary = Color(0xFF172D50),
+        surface = Color(0x44234171),
+        surfaceSecondary = Color(0xFF233C66),
+        surfaceVariant = Color(0x72416C9C),
+        primary = Color(0xFFB6DDFF),
+        primaryPressed = Color(0xFF98CCFF),
+        primaryContainer = Color(0x8566ADFF),
+        textPrimary = Color.White,
+        textSecondary = Color(0xFFE1EBFF),
+        textDisabled = Color(0xFFBECBE5),
+        border = Color(0x59E0F1FF),
+        divider = Color(0x37D6E7FF),
+        iconPrimary = Color.White,
+        iconSecondary = Color(0xFFE1EBFF),
+        dockBackground = Color(0x75243C66),
+        dockSelected = Color(0x93375694),
+        dockSelectedIcon = Color.White,
+        shadow = Color(0x66102451),
+        gradientStart = Color(0xFF2B5C95),
+        gradientMiddle = Color(0xFF1C4275),
+        gradientEnd = Color(0xFF343673),
+        isGlass = true,
+        glassSurface = Color(0x52446598),
+        glassBorder = Color(0x75E1F2FF)
+    )
+
+}
+
+object DocklySpacing { val xs = 4.dp; val sm = 8.dp; val md = 12.dp; val default = 16.dp; val lg = 20.dp; val xl = 24.dp; val section = 32.dp }
+object DocklyShapes {
+    val fileCard = 18.dp
+    val small = 8.dp
+    val medium = 12.dp
+    val document = 16.dp
+    val tool = 20.dp
+    val search = 24.dp
+    val dialog = 28.dp
+    val dock = 36.dp
+}
+object DocklyDimensions {
+    val homeInset = 11.dp
+    val homeSearchHeight = 49.dp
+    val wideFab = 68.dp
+    val fabEndInset = 18.dp
+    val fabBottomInset = 109.dp
+    val fileCardHeight = 68.dp
+    val fileIconWidth = 38.dp
+    val fileIconHeight = 42.dp
+    val screenPadding = 16.dp
+    val cardHeight = 72.dp
+    val searchHeight = 52.dp
+    val fab = 56.dp
+    val dockHeight = 72.dp
+    val dockMargin = 9.dp
+    val tabBottomInset = 96.dp
+    val icon = 24.dp
+    val documentIcon = 40.dp
+}
+object DocklyTypography {
+    val homeLogo = 39.sp
+    val fileTitle = 15.sp
+    val logo = 34.sp
+    val screenTitle = 26.sp
+    val sectionTitle = 20.sp
+    val documentTitle = 16.sp
+    val body = 14.sp
+    val secondary = 13.sp
+    val caption = 12.sp
+    val nav = 11.sp
+}
+object DocklyMotion {
+    const val pressedScale = 0.97f
+    const val selectionDurationMillis = 220
+    const val surfaceDurationMillis = 180
+    // Give longer trips more frames without slowing adjacent tab switches.
+    fun dockSlideMillis(distance: Float) =
+        460 + ((distance - 1f).coerceIn(0f, 3f) * 42f).toInt()
+    const val dockTintDurationMillis = 350
+    const val dockPressMillis = 130
+    const val dockPressScale = 0.93f
+    const val dockStretch = 0.18f
+}
+
+object DocklyDocumentColors {
+    val word = Color(0xFF185ABD); val excel = Color(0xFF107C41); val powerPoint = Color(0xFFD35230)
+    val pdf = Color(0xFFE53935); val folder = Color(0xFF4295F5); val image = Color(0xFF9333EA)
+    val txt = Color(0xFF64748B); val csv = Color(0xFF0D9488); val openDocument = Color(0xFF7259D9)
+}
+
+fun documentColor(type: String, dark: Boolean = false): Color = when (type.lowercase()) {
+    "word", "doc", "docx" -> if (dark) Color(0xFF103F91) else Color(0xFF185ABD)
+    "excel", "xls", "xlsx" -> if (dark) Color(0xFF07532C) else Color(0xFF107C41)
+    "powerpoint", "ppt", "pptx" -> if (dark) Color(0xFFB93619) else Color(0xFFD35230)
+    "pdf" -> if (dark) Color(0xFFA91F28) else Color(0xFFE53935)
+    "folder" -> if (dark) Color(0xFF2469CE) else Color(0xFF4295F5)
+    "image" -> if (dark) Color(0xFF6B21A8) else Color(0xFF9333EA)
+    else -> if (dark) Color(0xFF475569) else Color(0xFF64748B)
+}
+
+fun documentGradient(type: String, dark: Boolean = false): Color = when (type.lowercase()) {
+    "word", "doc", "docx" -> if (dark) Color(0xFF103F91) else Color(0xFF3988F5)
+    "excel", "xls", "xlsx" -> if (dark) Color(0xFF07532C) else Color(0xFF35B879)
+    "powerpoint", "ppt", "pptx" -> if (dark) Color(0xFFB93619) else Color(0xFFFF985C)
+    "pdf" -> if (dark) Color(0xFFA91F28) else Color(0xFFFF6666)
+    "folder" -> if (dark) Color(0xFF2469CE) else Color(0xFF83C5FF)
+    "image" -> if (dark) Color(0xFF6B21A8) else Color(0xFFC084FC)
+    else -> if (dark) Color(0xFF334155) else Color(0xFF94A3B8)
+}
+
+internal object LibraryLayout {
+    val headerInset = 5.dp
+    val headerTop = 15.dp
+    val headerGap = 14.dp
+    val outlineSize = 23.dp
+    val toolbarHeight = 32.dp
+    val filesRowHeight = 62.dp
+    val filesRowGap = 7.dp
+    val filesListBottomInset = DocklyDimensions.fabBottomInset + DocklyDimensions.fab + 4.dp
+    val filterHeight = 38.dp
+    val filterGap = 7.dp
+    val filterSidePadding = 13.dp
+    val rowGap = 8.dp
+    val toolGap = 12.dp
+    val toolHeight = 100.dp
+    val toolPadding = 17.dp
+    val settingsRowHeight = 55.dp
+    val settingsInset = 14.dp
+    val trailingWidth = 48.dp
+}
+
+internal object GlassStyle {
+    val azure = Color(0xD76BBDFD)
+    val cyan = Color(0xBF52A6E0)
+    val violet = Color(0xD89789E5)
+    val indigo = Color(0xBA8171D5)
+    val ribbon = Color(0x609ACFFF)
+    val lowerRibbon = Color(0x78A9B3FF)
+    val rimLight = Color(0xADE1F2FF)
+    val rimShade = Color(0x4C9CBEEF)
+    val reflection = Color(0x56EDF8FF)
+    val reflectedEdge = Color(0x44C7DAFF)
+    val clearGlare = Color(0x80F1FAFF)
+    val selectionFilm = Color(0x12FFFFFF)
+    val selectionFlash = Color(0x55FFFFFF)
+    val selectionShade = Color(0x38081021)
+    val materialTint = Color(0x1AD8EFFF)
+    val surfaceTop = Color(0x365D8FC8)
+    val surfaceBottom = Color(0x77243E6A)
+    val floatingTint = Color(0x66537CB2)
+    val modalBackground = Color(0xFF223D69)
+    val frostedBlur = 14.dp
+    val refractiveBlur = 4.dp
+    val selectionLensHeight = 12.dp
+    val selectionLensDisplacement = 15.dp
+    val chromeBlur = 3.dp
+    val chromeLensHeight = 17.dp
+    val chromeLensDisplacement = 34.dp
+    val lensHeight = 12.dp
+    val lensDisplacement = 24.dp
+}
