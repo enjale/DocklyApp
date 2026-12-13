@@ -1,0 +1,16 @@
+Dockly incorporates the LibreOfficeKit runtime from LibreOffice Viewer 26.2.7.3.
+LibreOffice is developed by The Document Foundation and its contributors.
+
+LibreOffice licensing and attribution:
+https://www.libreoffice.org/licenses/
+https://www.libreoffice.org/about-us/credits/
+
+The F-Droid release metadata supplies source archives and build logs:
+https://f-droid.org/packages/org.documentfoundation.libreoffice/
+
+Corresponding source archives for the bundled runtime:
+https://f-droid.org/repo/org.documentfoundation.libreoffice_135_src.tar.gz
+https://f-droid.org/repo/org.documentfoundation.libreoffice_133_src.tar.gz
+
+LibreOfficeKit uses components and fonts with their own license notices.
+See the corresponding source archives and the LibreOffice license information.
