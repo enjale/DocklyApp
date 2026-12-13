@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.Dockly" parent="Theme.Dockly.Base">
+        <item name="android:windowSplashScreenBackground">@color/dockly_launch_background</item>
+    </style>
+</resources>

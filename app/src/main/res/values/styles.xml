@@ -1,1 +1,13 @@
-<resources><style name="Theme.Dockly" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:colorAccent">#4F5DFF</item></style></resources>
+<resources>
+    <color name="dockly_launch_background">#1C2846</color>
+
+    <style name="Theme.Dockly.Base" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#4F5DFF</item>
+        <item name="android:windowBackground">@color/dockly_launch_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Theme.Dockly" parent="Theme.Dockly.Base" />
+</resources>

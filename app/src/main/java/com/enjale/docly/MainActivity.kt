@@ -1,88 +1,48 @@
 package com.enjale.docly
 
-import android.net.Uri
-import android.os.Bundle
 import android.graphics.Color as AndroidColor
-import android.view.Window
+import android.os.Bundle
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.enjale.docly.settings.AppPreferences
-import com.enjale.docly.ui.*
-import com.enjale.docly.ui.design.*
-import kotlinx.coroutines.launch
+import com.enjale.docly.ui.DocklyApp
+import com.enjale.docly.ui.design.AppearanceMode
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val transparentBar = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+        val transparentBar = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = transparentBar, navigationBarStyle = transparentBar)
-        setContent { DocklyApp(window) }
-    }
-}
-
-@Composable
-private fun DocklyApp(window: Window) {
-    val context = LocalContext.current
-    val preferences = remember(context) { AppPreferences(context) }
-    val appearance by preferences.appearance.collectAsStateWithLifecycle(AppearanceMode.Light)
-    val scope = rememberCoroutineScope()
-    var selectedUri by remember { mutableStateOf<Uri?>(null) }
-    var tab by remember { mutableIntStateOf(0) }
-    var showAppearance by remember { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(OpenDocument()) { selectedUri = it }
-    val openDocument = { picker.launch(arrayOf("application/pdf", "text/plain", "text/csv")) }
-    LaunchedEffect(window, appearance) {
-        val light = appearance == AppearanceMode.Light
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = light
-            isAppearanceLightNavigationBars = light
-        }
-    }
-
-    DocklyTheme(appearance) {
-        DocklyBackground {
-            Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                val uri = selectedUri
-                if (uri != null) {
-                    PdfViewerScreen(uri = uri, onClose = { selectedUri = null })
-                } else {
-                    DocklyTabs(
-                        selected = { tab },
-                        onOpen = openDocument,
-                        onAppearance = { showAppearance = true }
-                    )
-                    DocklyNavigationDock(
-                        selected = tab,
-                        onSelect = { tab = it },
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 23.dp)
-                    )
-                }
+        val preferences = AppPreferences(applicationContext)
+        val decor = window.decorView
+        var firstThemeReady = false
+        // Keep the platform starting window until the persisted appearance has been applied.
+        decor.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!firstThemeReady) return false
+                decor.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
             }
-        }
-        if (showAppearance) {
-            AppearanceDialog(
-                current = appearance,
-                onSelect = {
-                    scope.launch { preferences.setAppearance(it) }
-                    showAppearance = false
-                },
-                onDismiss = { showAppearance = false }
-            )
+        })
+        setContent {
+            val savedAppearance by preferences.appearance.collectAsStateWithLifecycle(initialValue = null)
+            val appearance = savedAppearance ?: return@setContent
+            DocklyApp(appearance, preferences::setAppearance)
+            SideEffect {
+                val light = appearance == AppearanceMode.Light
+                WindowCompat.getInsetsController(window, decor).apply {
+                    isAppearanceLightStatusBars = light
+                    isAppearanceLightNavigationBars = light
+                }
+                firstThemeReady = true
+            }
         }
     }
 }
