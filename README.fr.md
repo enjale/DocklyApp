@@ -13,7 +13,7 @@ Dockly est une visionneuse native de documents et une boîte à outils PDF pour 
 - Écrans natifs Home, Files, Favorites, PDF Tools et Settings. Files et Favorites affichent encore des exemples.
 - Sélection locale des documents avec Android Storage Access Framework.
 - Lecture des PDF et aperçus dans l'application avec `PdfRenderer` d'Android.
-- Création de PDF avec texte modifiable et mise en forme, images, formes, liens, pages et modèles, puis enregistrement via le sélecteur système.
+- **Create PDF est terminé et vérifié sur mobile.** Il permet de modifier le texte et sa mise en forme, les images, les formes, les liens et les pages, de choisir l'orientation portrait ou paysage, d'utiliser les modèles, de prévisualiser le PDF et de l'enregistrer avec le sélecteur système. Une mise en page verticale dédiée aux tablettes est prévue dans une phase ultérieure.
 - Conversion hors ligne de DOCX, XLSX et PPTX en PDF avec LibreOfficeKit, avec aperçu avant l'enregistrement.
 - Contrats distincts pour les moteurs PDF et la conversion Office.
 
@@ -22,10 +22,11 @@ Dockly est une visionneuse native de documents et une boîte à outils PDF pour 
 - Lecture et édition générale des documents Office, notamment DOC, XLS et PPT.
 - Historique persistant, favoris et indexation réelle des fichiers.
 - Compression PDF, numérisation, signature et protection des documents.
-- Validation complète sur appareil de l'éditeur PDF, de la fidélité des exports et de conversions Office représentatives.
+- Mise en page verticale dédiée aux tablettes pour Create PDF.
+- Validation de conversions Office représentatives.
 - APK public ou version stable.
 
-L'estimation de 15 % reflète les fondations et outils déjà implémentés par rapport à une vision produit plus large. Elle ne signifie pas que toutes les fonctions ont été validées sur appareil ou sont prêtes à être publiées.
+L'estimation de 15 % reflète les fondations et outils déjà implémentés par rapport à une vision produit plus large. Create PDF est terminé pour les mobiles, mais cela ne signifie pas que le produit entier est prêt à être publié.
 
 ## Développement
 

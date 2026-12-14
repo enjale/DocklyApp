@@ -13,7 +13,7 @@ Dockly es un visor nativo de documentos y kit de herramientas PDF para Android, 
 - Pantallas nativas Home, Files, Favorites, PDF Tools y Settings. Files y Favorites todavía muestran contenido de ejemplo.
 - Selección local de documentos mediante Android Storage Access Framework.
 - Visualización de PDF y vistas previas dentro de la app mediante `PdfRenderer` de Android.
-- Creación de PDF con texto editable y formato, imágenes, formas, enlaces, páginas y plantillas, con guardado mediante el selector del sistema.
+- **Create PDF está completo y probado en móviles.** Permite editar texto y formato, imágenes, formas, enlaces, páginas, orientación vertical u horizontal, plantillas y vista previa, y guardar mediante el selector del sistema. La adaptación vertical específica para tablets queda para una fase posterior.
 - Conversión sin conexión de DOCX, XLSX y PPTX a PDF mediante LibreOfficeKit, con vista previa antes de guardar.
 - Contratos separados para los motores de PDF y conversión de Office.
 
@@ -22,10 +22,11 @@ Dockly es un visor nativo de documentos y kit de herramientas PDF para Android, 
 - Visualización y edición general de documentos Office, incluidos DOC, XLS y PPT.
 - Historial persistente, favoritos y catálogo real de archivos.
 - Compresión de PDF, escaneo, firma y protección de documentos.
-- Validación completa en dispositivos del diseño del editor PDF, fidelidad de exportación y conversión de archivos Office representativos.
+- Adaptación vertical específica para tablets del creador Create PDF.
+- Validación de la conversión de archivos Office representativos.
 - APK público o versión estable.
 
-El 15% refleja bases y herramientas implementadas frente a una visión de producto más amplia. No significa que todas las funciones hayan completado la validación en dispositivos o estén listas para publicarse.
+El 15% refleja bases y herramientas implementadas frente a una visión de producto más amplia. Create PDF está completo para móviles, aunque eso no significa que el producto completo esté listo para publicarse.
 
 ## Desarrollo
 
