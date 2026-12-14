@@ -33,7 +33,7 @@ internal class AndroidPdfToolsEngine(context: Context) : PdfToolsEngine {
                     val images = request.draft.pages.flatMap { it.elements.filterIsInstance<PdfElement.Image>() }
                     val uris = images.map { it.uri }.toSet()
                     writeDraft(file, request.draft, uris)
-                    PdfExport(file, "Document", uris)
+                    PdfExport(file, request.baseName, uris)
                 }
                 is PdfToolRequest.ConvertOffice -> {
                     val name = officeEngine.convert(request.source, file)
@@ -65,17 +65,13 @@ internal class AndroidPdfToolsEngine(context: Context) : PdfToolsEngine {
         }
     }
 
-    override fun preview(export: PdfExport, index: Int): PdfPreview {
-        val descriptor = ParcelFileDescriptor.open(export.file, ParcelFileDescriptor.MODE_READ_ONLY)
-        val renderer = try {
-            PdfRenderer(descriptor)
-        } catch (failure: Throwable) {
-            runCatching { descriptor.close() }
-            throw failure
-        }
-        return renderer.use {
+    override fun previewInfo(export: PdfExport): PdfPreviewInfo =
+        openPreview(export).use { PdfPreviewInfo(it.pageCount, export.file.length()) }
+
+    override fun preview(export: PdfExport, index: Int, maxEdge: Int): Bitmap =
+        openPreview(export).use { renderer ->
             renderer.openPage(index).use { page ->
-                val scale = minOf(2f, 1600f / maxOf(page.width, page.height))
+                val scale = minOf(2f, maxEdge.toFloat() / maxOf(page.width, page.height))
                 val width = ceil(page.width.toDouble() * scale).toInt().coerceAtLeast(1)
                 val height = ceil(page.height.toDouble() * scale).toInt().coerceAtLeast(1)
                 val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -83,12 +79,21 @@ internal class AndroidPdfToolsEngine(context: Context) : PdfToolsEngine {
                     bitmap.eraseColor(Color.WHITE)
                     val matrix = Matrix().apply { setScale(scale, scale) }
                     page.render(bitmap, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    PdfPreview(bitmap, renderer.pageCount)
+                    bitmap
                 } catch (failure: Throwable) {
                     bitmap.recycle()
                     throw failure
                 }
             }
+        }
+
+    private fun openPreview(export: PdfExport): PdfRenderer {
+        val descriptor = ParcelFileDescriptor.open(export.file, ParcelFileDescriptor.MODE_READ_ONLY)
+        return try {
+            PdfRenderer(descriptor)
+        } catch (failure: Throwable) {
+            runCatching { descriptor.close() }
+            throw failure
         }
     }
 
@@ -113,26 +118,28 @@ internal class AndroidPdfToolsEngine(context: Context) : PdfToolsEngine {
             writePdf(file) {
                 for (page in draft.pages) {
                     currentCoroutineContext().ensureActive()
-                    page { canvas ->
+                    val orientation = page.orientation
+                    page(orientation) { canvas ->
                         page.elements.forEach { element ->
                             when (element) {
                                 is PdfElement.Image -> {
-                                    canvas.drawDraftImage(bitmaps.getValue(element.uri), element.visibleFrame.rect(), element)
+                                    canvas.drawDraftImage(bitmaps.getValue(element.uri), element.visibleFrame.rect(orientation), element)
                                 }
-                                is PdfElement.Text -> if (element.value.isNotBlank()) canvas.drawDraftText(element)
-                                is PdfElement.Shape -> canvas.drawDraftShape(element, element.frame.rect())
+                                is PdfElement.Text -> if (element.value.isNotBlank()) canvas.drawDraftText(element, orientation)
+                                is PdfElement.Shape -> canvas.drawDraftShape(element, element.frame.rect(orientation))
                             }
                         }
                     }
                 }
             }
             appendDraftLinks(file, draft.pages.map { page ->
+                val orientation = page.orientation
                 page.elements.filterIsInstance<PdfElement.Text>().mapNotNull { element ->
                     element.linkUrl?.let { address ->
-                        val rect = element.frame
-                        val bottom = (rect.y * PDF_PAGE_HEIGHT + draftTextLayout(element).height)
-                        PdfPageLink(rect.x * PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT - bottom,
-                            (rect.x + rect.width) * PDF_PAGE_WIDTH, (1 - rect.y) * PDF_PAGE_HEIGHT, address)
+                        val rect = element.frame.rect(orientation)
+                        val top = orientation.height - rect.top
+                        val bottom = top - draftTextLayout(element, orientation).height
+                        PdfPageLink(rect.left, bottom, rect.right, top, address)
                     }
                 }
             })
@@ -141,10 +148,10 @@ internal class AndroidPdfToolsEngine(context: Context) : PdfToolsEngine {
         }
     }
 
-    private fun Canvas.drawDraftText(element: PdfElement.Text) {
-        val rect = element.frame.rect()
-        val layout = draftTextLayout(element)
-        if (layout.height > PDF_PAGE_HEIGHT - rect.top) throw PdfToolException(PdfToolError.TextOverflow)
+    private fun Canvas.drawDraftText(element: PdfElement.Text, orientation: PdfPageOrientation) {
+        val rect = element.frame.rect(orientation)
+        val layout = draftTextLayout(element, orientation)
+        if (layout.height > orientation.height - rect.top) throw PdfToolException(PdfToolError.TextOverflow)
         val saved = save()
         translate(rect.left, rect.top)
         try {

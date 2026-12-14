@@ -175,6 +175,7 @@ object DocklyMotion {
     const val editorSheetEnterMillis = 340
     const val editorSheetExitMillis = 240
     const val editorSheetSettleMillis = 210
+    const val floatingSheetMillis = 150
     const val editorImeSettleMillis = 80L
 }
 
@@ -247,7 +248,9 @@ internal object PdfEditorLayout {
     val sheetHeading = 21.sp
     val sheetBadgeSize = 54.dp
     val sheetShapeHeight = 78.dp
-    val sheetThumbnailWidth = 56.dp
+    val sheetThumbnailWidth = 68.dp
+    val pageReorderEdge = 36.dp
+    val pageReorderScrollSpeed = 480.dp
     val sheetMaxHeight = 700.dp
     val sheetMaxWidth = 600.dp
     val sheetDragDismissDistance = 72.dp
@@ -267,11 +270,18 @@ internal object PdfEditorLayout {
     val toolIcon = 21.dp
     val headerIcon = 22.dp
     val headerTitle = 20.sp
+    val minHeaderTitle = 14.sp
     val toolLabel = 12.sp
     val pageCounter = 13.sp
     val headerControl = 48.dp
+    val previewBadgeSize = headerControl - DocklySpacing.sm
     val topToolHeight = 58.dp
-    val glassRailHeight = 66.dp
+    val commandRailHeight = 66.dp
+    val glassPanelInset = DocklyDimensions.dockMargin
+    val glassPanelCorner = DocklyShapes.dialog
+    val floatingSheetTravel = 30.dp
+    val glassControlCorner = DocklyShapes.tool
+    val glassStartIcon = 48.dp
     val panelTileHeight = 60.dp
     val panelMaxHeight = 312.dp
     val panelControlHeight = 36.dp
@@ -310,11 +320,27 @@ internal object GlassStyle {
     val surfaceBottom = Color(0x77243E6A)
     val floatingTint = Color(0x66537CB2)
     val modalBackground = Color(0xFF223D69)
-    val pdfPanelHighlight = Color(0xDF354E80)
-    val pdfPanelTint = Color(0xE2233C66)
-    val pdfPanelBase = Color(0xEE192E54)
-    val pdfControlTint = Color(0x505F88BA)
-    val pdfControlBorder = Color(0x80A8C7F0)
+    val pdfWorkspaceVeil = Color(0x58121B37)
+    val pdfChromeTint = Color(0x6818213C)
+    val pdfPanelTop = Color(0x66374562)
+    val pdfPanelBottom = Color(0x831E2542)
+    val pdfSheetTop = Color(0xDD394C69)
+    val pdfSheetBottom = Color(0xEB272C4A)
+    val pdfSheetScrim = Color(0x400B1228)
+    val pdfControlHighlight = Color(0x35F3F9FF)
+    val pdfControlTint = Color(0x15DBEAFF)
+    val pdfControlShade = Color(0x19101B33)
+    val pdfControlBorder = Color(0x58E8F3FF)
+    val pdfSelectedHighlight = Color(0x63D6EEFF)
+    val pdfSelectedTint = Color(0x3C9DD4FF)
+    val pdfPrimaryTint = Color(0xDE1D4DDC)
+    val pdfRimGlint = Color(0xC0F2FAFF)
+    val pdfRimShade = Color(0x35EDF5FF)
+    val pdfRimWidth = 0.8.dp
+    val pdfShadowRadius = 14.dp
+    val pdfSheetShadowElevation = 8.dp
+    val pdfShadowOffset = 5.dp
+    val pdfShadow = Color(0x48222B49)
     val frostedBlur = 14.dp
     val refractiveBlur = 4.dp
     val selectionLensHeight = 12.dp
@@ -324,4 +350,44 @@ internal object GlassStyle {
     val chromeLensDisplacement = 34.dp
     val lensHeight = 12.dp
     val lensDisplacement = 24.dp
+}
+
+internal object PdfColorPickerStyle {
+    val wheelSize = 206.dp
+    val minWheelSize = 136.dp
+    val surroundingControlsHeight = 470.dp
+    val wheelRim = 1.5.dp
+    val wheelMarker = 9.dp
+    val markerStroke = 2.5.dp
+    val sliderTrack = 10.dp
+    val sliderThumb = 22.dp
+    val previewSize = 42.dp
+    val swatchSize = 26.dp
+    val heightFraction = 0.88f
+    val minHeightForInspectorClearance = 700.dp
+    val shapeControlsClearance = 166.dp
+    val markerRing = Color.White
+    val markerOutline = Color.Black.copy(alpha = 0.55f)
+    val wheelHue = listOf(Color.Red, Color.Magenta, Color.Blue, Color.Cyan, Color.Green, Color.Yellow, Color.Red)
+}
+
+internal object PdfPreviewLayout {
+    val headerStackWidth = 360.dp
+    val headerTextScaleLimit = 1.2f
+    val maxChromeWidth = 680.dp
+    val maxPaperWidth = 780.dp
+    val paperCorner = DocklyShapes.medium
+    val paperElevation = 6.dp
+    val menuWidth = 320.dp
+    val toolbarHeight = 62.dp
+    val toolbarDividerHeight = 28.dp
+    val counterHeight = 36.dp
+    val thumbnailWidth = 96.dp
+    val thumbnailHeight = 136.dp
+    const val pageEdge = 1600
+    const val scrollPageEdge = 1200
+    const val thumbnailEdge = 256
+    const val minZoom = 1f
+    const val maxZoom = 3f
+    const val zoomStep = 0.5f
 }

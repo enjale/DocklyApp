@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -14,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import com.enjale.docly.R
@@ -22,8 +24,8 @@ import com.enjale.docly.ui.design.DocklySpacing
 import com.enjale.docly.ui.design.LocalDocklyColors
 import com.enjale.docly.ui.design.LocalAppearanceMode
 import com.enjale.docly.ui.design.AppearanceMode
-import com.enjale.docly.ui.design.GlassStyle
 import com.enjale.docly.ui.design.PdfEditorLayout
+import com.enjale.docly.ui.design.pdfGlassControl
 import kotlin.math.roundToInt
 
 private enum class ImageAdjustment { Crop, Align, Layer, Opacity, Background }
@@ -31,12 +33,14 @@ private enum class ImageAdjustment { Crop, Align, Layer, Opacity, Background }
 @Composable
 internal fun PdfImageInspector(model: PdfToolsViewModel, image: PdfElement.Image, onReplace: () -> Unit) {
     val editor = model.editor
+    val orientation = editor.page.orientation
     var adjustment by remember(image.id) { mutableStateOf<ImageAdjustment?>(null) }
     val colors = LocalDocklyColors.current
     val light = LocalAppearanceMode.current == AppearanceMode.Light
-    val fieldShape = RoundedCornerShape(PdfEditorLayout.panelInnerCorner)
-    val fieldBorder = if (light) PdfEditorLayout.controlBorderLight else if (colors.isGlass) GlassStyle.pdfControlBorder else colors.border
-    val fieldBackground = if (light) PdfEditorLayout.inspectorLightBottom else if (colors.isGlass) GlassStyle.pdfControlTint else colors.surfaceVariant
+    val fieldShape = if (colors.isGlass) CircleShape else RoundedCornerShape(PdfEditorLayout.panelInnerCorner)
+    val fieldBorder = if (light) PdfEditorLayout.controlBorderLight else colors.border
+    val fieldBackground = if (light) PdfEditorLayout.inspectorLightBottom else colors.surfaceVariant
+    val glassField = if (colors.isGlass) Modifier.pdfGlassControl(fieldShape) else Modifier
     PdfInspector {
         Column(Modifier.heightIn(max = PdfEditorLayout.panelMaxHeight).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(DocklySpacing.sm)) {
@@ -63,30 +67,33 @@ internal fun PdfImageInspector(model: PdfToolsViewModel, image: PdfElement.Image
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(DocklySpacing.sm)) {
                     val frame = image.visibleFrame
-                    val buttonColors = ButtonDefaults.outlinedButtonColors(containerColor = fieldBackground, contentColor = colors.textPrimary)
-                    val border = androidx.compose.foundation.BorderStroke(PdfEditorLayout.selectionBorder / 2, fieldBorder)
+                    val buttonColors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (colors.isGlass) Color.Transparent else fieldBackground, contentColor = colors.textPrimary
+                    )
+                    val border = if (colors.isGlass) null else androidx.compose.foundation.BorderStroke(PdfEditorLayout.selectionBorder / 2, fieldBorder)
                     OutlinedButton(
-                        onClick = { editor.editingImage = image }, enabled = !image.fillPage, modifier = Modifier.weight(1f),
+                        onClick = { editor.editingImage = image }, enabled = !image.fillPage, modifier = Modifier.weight(1f).then(glassField),
                         shape = fieldShape, border = border, colors = buttonColors,
                         contentPadding = PaddingValues(horizontal = DocklySpacing.sm)
                     ) {
                         Icon(Icons.Outlined.SwapHoriz, null, Modifier.size(PdfEditorLayout.toolIcon))
                         Spacer(Modifier.width(DocklySpacing.xs))
-                        Text(stringResource(R.string.pdf_editor_width_value, (frame.width * PDF_PAGE_WIDTH).roundToInt()))
+                        Text(stringResource(R.string.pdf_editor_width_value, (frame.width * orientation.width).roundToInt()))
                     }
                     OutlinedButton(
-                        onClick = { editor.editingImage = image }, enabled = !image.fillPage, modifier = Modifier.weight(1f),
+                        onClick = { editor.editingImage = image }, enabled = !image.fillPage, modifier = Modifier.weight(1f).then(glassField),
                         shape = fieldShape, border = border, colors = buttonColors,
                         contentPadding = PaddingValues(horizontal = DocklySpacing.sm)
                     ) {
                         Icon(Icons.Outlined.SwapVert, null, Modifier.size(PdfEditorLayout.toolIcon))
                         Spacer(Modifier.width(DocklySpacing.xs))
-                        Text(stringResource(R.string.pdf_editor_height_value, (frame.height * PDF_PAGE_HEIGHT).roundToInt()))
+                        Text(stringResource(R.string.pdf_editor_height_value, (frame.height * orientation.height).roundToInt()))
                     }
                     IconToggleButton(
                         checked = image.aspectLocked, enabled = !image.fillPage,
-                        modifier = Modifier.background(fieldBackground, fieldShape)
-                            .border(PdfEditorLayout.selectionBorder / 2, fieldBorder, fieldShape),
+                        modifier = if (colors.isGlass) Modifier.pdfGlassControl(fieldShape, selected = image.aspectLocked && !image.fillPage)
+                            else Modifier.background(fieldBackground, fieldShape)
+                                .border(PdfEditorLayout.selectionBorder / 2, fieldBorder, fieldShape),
                         onCheckedChange = { editor.put(image.copy(aspectLocked = it)) }
                     ) {
                         Icon(if (image.aspectLocked) Icons.Outlined.Lock else Icons.Outlined.LockOpen,

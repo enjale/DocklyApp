@@ -58,11 +58,11 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 internal fun PdfEditorPage(model: PdfToolsViewModel, modifier: Modifier, showNavigator: Boolean) {
     val editor = model.editor
-    val ratio = PDF_PAGE_WIDTH.toFloat() / PDF_PAGE_HEIGHT
+    val ratio = editor.page.orientation.aspectRatio
     val editing = editor.editingTextId != null
     val freezeWidth = editing || editor.isManipulating
     val scroll = rememberScrollState()
-    var restingWidth by remember { mutableStateOf(Dp.Unspecified) }
+    var restingWidth by remember(ratio) { mutableStateOf(Dp.Unspecified) }
     BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
         val navigatorSpace = if (showNavigator) PdfEditorLayout.navigatorHeight else 0.dp
         val fittedWidth = minOf(maxWidth, (maxHeight - navigatorSpace).coerceAtLeast(0.dp) * ratio, PdfEditorLayout.maxPageWidth)
@@ -82,6 +82,8 @@ internal fun PdfEditorPage(model: PdfToolsViewModel, modifier: Modifier, showNav
 @Composable
 private fun PdfPaper(model: PdfToolsViewModel, width: Dp, height: Dp) {
     val editor = model.editor
+    val page = editor.page
+    val orientation = page.orientation
     val shadow = if (LocalAppearanceMode.current == AppearanceMode.Light) PdfEditorLayout.paperShadowLight else Color.Black
     Box(Modifier.size(width, height)) {
         val density = LocalDensity.current
@@ -92,7 +94,7 @@ private fun PdfPaper(model: PdfToolsViewModel, width: Dp, height: Dp) {
             Modifier.matchParentSize().shadow(PdfEditorLayout.paperElevation, paper, ambientColor = shadow, spotColor = shadow)
                 .clip(paper).background(PdfEditorLayout.paper).clickable(interactionSource = null, indication = null) { editor.select(null) }
         ) {
-            for (element in editor.page.elements) key(element.id) {
+            for (element in page.elements) key(element.id) {
                 val frame = element.placement
                 val position = Modifier.absoluteOffset(width * frame.x, height * frame.y)
                     .size(width * frame.width, height * frame.height)
@@ -107,7 +109,7 @@ private fun PdfPaper(model: PdfToolsViewModel, width: Dp, height: Dp) {
                 when (element) {
                     is PdfElement.Text -> {
                         when {
-                            editor.editingTextId == element.id -> PdfInlineText(editor, element, position, widthPx / PDF_PAGE_WIDTH)
+                            editor.editingTextId == element.id -> PdfInlineText(editor, element, position, widthPx / orientation.width)
                             element.value.isEmpty() -> {
                                 val hint = stringResource(R.string.pdf_editor_tap_to_type)
                                 Box(
@@ -123,14 +125,14 @@ private fun PdfPaper(model: PdfToolsViewModel, width: Dp, height: Dp) {
                                 }
                             }
                             else -> {
-                                val layout = remember(element.value, element.style, element.frame.width, element.linkUrl) {
-                                    draftTextLayout(element)
+                                val layout = remember(element.value, element.style, element.frame.width, element.linkUrl, orientation) {
+                                    draftTextLayout(element, orientation)
                                 }
                                 Canvas(item.semantics { contentDescription = element.value }) {
                                     drawIntoCanvas {
                                         val native = it.nativeCanvas
                                         val saved = native.save()
-                                        native.scale(widthPx / PDF_PAGE_WIDTH, heightPx / PDF_PAGE_HEIGHT)
+                                        native.scale(widthPx / orientation.width, heightPx / orientation.height)
                                         layout.draw(native)
                                         native.restoreToCount(saved)
                                     }

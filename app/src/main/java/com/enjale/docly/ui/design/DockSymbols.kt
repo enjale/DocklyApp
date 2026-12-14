@@ -48,6 +48,7 @@ internal enum class DockSymbol(val path: String) {
     EditorBack("M20 12H4m7-7-7 7 7 7"),
     EditorUndo("M9 4 4 9l5 5M4 9h11a5 5 0 0 1 0 10H9"),
     EditorRedo("m15 4 5 5-5 5m5-5H9a5 5 0 0 0 0 10h6"),
+    EditorPreview("M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 3v6h8V3M7 21v-7h10v7"),
     EditorText("M4.5 5h15M12 5v14m-3 0h6"),
     EditorImage("M5 3.5h14a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5zM3.5 15.5l5-5 4.5 4.5 3-3 4.5 4.5M14.5 8a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 0 0-2.4 0z"),
     EditorShape("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"),

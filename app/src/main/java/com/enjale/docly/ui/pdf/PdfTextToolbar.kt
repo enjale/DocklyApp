@@ -27,25 +27,29 @@ import com.enjale.docly.R
 import com.enjale.docly.engine.pdf.*
 import com.enjale.docly.ui.design.DocklySpacing
 import com.enjale.docly.ui.design.AppearanceMode
-import com.enjale.docly.ui.design.GlassStyle
+import com.enjale.docly.ui.design.pdfGlassControl
 import com.enjale.docly.ui.design.LocalAppearanceMode
 import com.enjale.docly.ui.design.LocalDocklyColors
 import com.enjale.docly.ui.design.PdfEditorLayout
 
 @Composable
 internal fun PdfTextToolbar(
-    style: PdfTextStyle, onEdit: () -> Unit, onChange: (PdfTextStyle) -> Unit, typing: Boolean = false
+    style: PdfTextStyle,
+    onOpenColor: () -> Unit,
+    onChange: (PdfTextStyle) -> Unit,
+    onFinishTyping: (() -> Unit)? = null,
+    objectActions: (@Composable () -> Unit)? = null
 ) {
     val colors = LocalDocklyColors.current
     var fontMenu by remember { mutableStateOf(false) }
-    var colorOpen by remember { mutableStateOf(false) }
     fun change(newStyle: PdfTextStyle) = onChange(newStyle)
     val light = LocalAppearanceMode.current == AppearanceMode.Light
-    val controlBackground = if (light) PdfEditorLayout.inspectorLightBottom else if (colors.isGlass) GlassStyle.pdfControlTint else colors.surfaceVariant
-    val controlBorder = if (light) PdfEditorLayout.controlBorderLight else if (colors.isGlass) GlassStyle.pdfControlBorder else colors.border
+    val controlBackground = if (light) PdfEditorLayout.inspectorLightBottom else colors.surfaceVariant
+    val controlBorder = if (light) PdfEditorLayout.controlBorderLight else colors.border
     val pill = RoundedCornerShape(PdfEditorLayout.panelInnerCorner)
-    val pillModifier = Modifier.heightIn(min = PdfEditorLayout.panelControlHeight)
-        .clip(pill).background(controlBackground).border(PdfEditorLayout.selectionBorder / 2, controlBorder, pill)
+    val pillSurface = if (colors.isGlass) Modifier.pdfGlassControl(CircleShape)
+        else Modifier.clip(pill).background(controlBackground).border(PdfEditorLayout.selectionBorder / 2, controlBorder, pill)
+    val pillModifier = Modifier.heightIn(min = PdfEditorLayout.panelControlHeight).then(pillSurface)
 
     PdfInspector {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -74,10 +78,14 @@ internal fun PdfTextToolbar(
                     Icon(Icons.Outlined.Add, stringResource(R.string.pdf_editor_larger))
                 }
             }
-            IconButton(onClick = onEdit) {
-                Icon(if (typing) Icons.Outlined.Check else Icons.Outlined.Edit,
-                    stringResource(if (typing) R.string.pdf_editor_done_typing else R.string.pdf_tools_edit_text),
-                    Modifier.size(PdfEditorLayout.toolIcon))
+            if (onFinishTyping != null) {
+                IconButton(onClick = onFinishTyping,
+                    modifier = if (colors.isGlass) Modifier.pdfGlassControl(CircleShape, selected = true) else Modifier) {
+                    Icon(Icons.Outlined.Check, stringResource(R.string.pdf_editor_done_typing),
+                        Modifier.size(PdfEditorLayout.toolIcon))
+                }
+            } else {
+                objectActions?.invoke()
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -86,23 +94,17 @@ internal fun PdfTextToolbar(
             FormatButton(Icons.Outlined.FormatItalic, R.string.pdf_tools_italic, style.italic) { change(style.copy(italic = it)) }
             FormatButton(Icons.Outlined.FormatUnderlined, R.string.pdf_editor_underline, style.underline) { change(style.copy(underline = it)) }
             FormatButton(Icons.Outlined.FormatStrikethrough, R.string.pdf_editor_strike, style.strike) { change(style.copy(strike = it)) }
-            IconButton(onClick = { colorOpen = true }) {
-                val label = stringResource(R.string.pdf_tools_color)
+            Box(Modifier.size(PdfEditorLayout.headerControl), contentAlignment = Alignment.Center) {
+                val argb = style.customColor ?: style.color.argb
+                val label = stringResource(R.string.pdf_editor_current_color, "#${pdfHexDigits(argb)}")
                 Box(
                     Modifier.size(PdfEditorLayout.toolIcon)
-                        .background(Color(style.customColor ?: style.color.argb), CircleShape)
+                        .background(Color(argb), CircleShape)
                         .border(PdfEditorLayout.selectionBorder / 2, colors.textSecondary, CircleShape)
                         .semantics { contentDescription = label }
                 )
             }
-            IconButton(onClick = { colorOpen = true }) {
-                val label = stringResource(R.string.pdf_editor_hex)
-                Box(
-                    Modifier.size(PdfEditorLayout.toolIcon).clip(CircleShape).background(Brush.sweepGradient(
-                        PdfEditorLayout.colorSweep
-                    )).semantics { contentDescription = label }
-                )
-            }
+            PdfColorWheelButton(onOpenColor)
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DocklySpacing.sm)) {
@@ -127,11 +129,36 @@ internal fun PdfTextToolbar(
             }
         }
     }
-    if (colorOpen) {
-        PdfColorDialog(onDismiss = { colorOpen = false }, allowCustom = true) { ink, custom ->
-            change(style.copy(color = ink, customColor = custom))
-            colorOpen = false
+}
+
+@Composable
+internal fun PdfTextObjectMenu(isLink: Boolean, onEdit: () -> Unit, onRemove: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Outlined.MoreHoriz, stringResource(R.string.pdf_editor_text_options),
+                Modifier.size(PdfEditorLayout.toolIcon))
         }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            val editLabel = if (isLink) R.string.pdf_editor_edit_link else R.string.pdf_tools_edit_text
+            DropdownMenuItem(text = { Text(stringResource(editLabel)) }, onClick = {
+                expanded = false
+                onEdit()
+            })
+            DropdownMenuItem(text = { Text(stringResource(R.string.pdf_tools_remove_object)) }, onClick = {
+                expanded = false
+                onRemove()
+            })
+        }
+    }
+}
+
+@Composable
+internal fun PdfColorWheelButton(onClick: () -> Unit) {
+    val label = stringResource(R.string.pdf_editor_open_color_picker)
+    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
+        Box(Modifier.size(PdfEditorLayout.toolIcon).clip(CircleShape)
+            .background(Brush.sweepGradient(PdfEditorLayout.colorSweep)))
     }
 }
 
@@ -140,53 +167,11 @@ private fun FormatButton(icon: ImageVector, label: Int, selected: Boolean, onTog
     val colors = LocalDocklyColors.current
     IconToggleButton(
         checked = selected, onCheckedChange = onToggle,
+        modifier = if (colors.isGlass && selected) Modifier.pdfGlassControl(CircleShape, selected = true) else Modifier,
         colors = IconButtonDefaults.iconToggleButtonColors(
-            checkedContainerColor = if (colors.isGlass) colors.dockSelected else colors.primaryContainer,
+            checkedContainerColor = if (colors.isGlass) Color.Transparent else colors.primaryContainer,
             checkedContentColor = colors.dockSelectedIcon
         )
     ) { Icon(icon, stringResource(label), Modifier.size(PdfEditorLayout.toolIcon)) }
-}
-
-@Composable
-internal fun PdfColorDialog(
-    onDismiss: () -> Unit,
-    allowCustom: Boolean = false,
-    onColor: (PdfInk, Int?) -> Unit
-) {
-    var hex by remember { mutableStateOf("") }
-    val custom = hex.removePrefix("#").takeIf { it.length == 6 }?.toIntOrNull(16)?.or(0xFF000000.toInt())
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.pdf_editor_color)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(DocklySpacing.xs)) {
-                for (row in PdfInk.entries.chunked(3)) {
-                    Row(Modifier.horizontalScroll(rememberScrollState())) {
-                        row.forEach { ink ->
-                            TextButton(onClick = { onColor(ink, null) }) {
-                                Box(Modifier.size(PdfEditorLayout.handle).background(Color(ink.argb), CircleShape))
-                                Spacer(Modifier.width(DocklySpacing.xs))
-                                Text(stringResource(ink.label), maxLines = 1)
-                            }
-                        }
-                    }
-                }
-                if (allowCustom) {
-                    OutlinedTextField(
-                        value = hex,
-                        onValueChange = { hex = it.take(7) },
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.pdf_editor_hex)) }
-                    )
-                }
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
-        confirmButton = {
-            if (allowCustom) TextButton(enabled = custom != null, onClick = {
-                custom?.let { onColor(PdfInk.Black, it) }
-            }) { Text(stringResource(R.string.pdf_tools_apply)) }
-        }
-    )
 }
 

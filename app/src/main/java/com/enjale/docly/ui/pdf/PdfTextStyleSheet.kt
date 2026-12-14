@@ -15,7 +15,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -29,12 +28,11 @@ import com.enjale.docly.ui.design.*
 internal fun PdfTextStyleSheet(
     element: PdfElement.Text,
     onDismiss: () -> Unit,
+    onOpenColor: (PdfElement.Text) -> Unit,
     onApply: (PdfElement.Text) -> Unit
 ) {
     var draft by remember(element.id) { mutableStateOf(element) }
     var fontMenu by remember { mutableStateOf(false) }
-    var customOpen by remember { mutableStateOf(false) }
-    var hex by remember { mutableStateOf("") }
     val style = draft.style
     val color = style.customColor ?: style.color.argb
     val colors = LocalDocklyColors.current
@@ -108,22 +106,7 @@ internal fun PdfTextStyleSheet(
                                 if (color == ink.argb) colors.primary else colors.border, CircleShape))
                     }
                 }
-                val customLabel = stringResource(R.string.pdf_editor_hex)
-                IconButton(onClick = { customOpen = !customOpen }, modifier = Modifier.semantics {
-                    contentDescription = customLabel
-                }) {
-                    Box(Modifier.size(PdfEditorLayout.sheetSwatch)
-                        .background(Brush.sweepGradient(PdfEditorLayout.colorSweep), CircleShape))
-                }
-            }
-            if (customOpen) {
-                OutlinedTextField(hex, { raw ->
-                    hex = raw.take(7)
-                    hex.removePrefix("#").takeIf { it.length == 6 }?.toIntOrNull(16)?.let {
-                        change(style.copy(customColor = it or 0xFF000000.toInt()))
-                    }
-                }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.pdf_editor_hex)) }, singleLine = true,
-                    shape = corner, colors = fieldColors)
+                PdfColorWheelButton { onOpenColor(draft) }
             }
             Text(stringResource(R.string.pdf_editor_align), style = MaterialTheme.typography.titleSmall)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DocklySpacing.xs)) {
@@ -147,13 +130,15 @@ internal fun PdfTextStyleSheet(
 private fun SheetFormatButton(icon: ImageVector, label: Int, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = LocalDocklyColors.current
     val light = LocalAppearanceMode.current == AppearanceMode.Light
+    val shape = RoundedCornerShape(PdfEditorLayout.panelInnerCorner)
     FilledTonalIconToggleButton(
-        checked = selected, onCheckedChange = { onClick() }, modifier = modifier,
-        shape = RoundedCornerShape(PdfEditorLayout.panelInnerCorner),
+        checked = selected, onCheckedChange = { onClick() },
+        modifier = modifier.then(if (colors.isGlass) Modifier.pdfGlassControl(shape, selected) else Modifier),
+        shape = shape,
         colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
-            containerColor = if (light) PdfEditorLayout.inspectorLightTop else colors.surfaceVariant,
+            containerColor = if (colors.isGlass) Color.Transparent else if (light) PdfEditorLayout.inspectorLightTop else colors.surfaceVariant,
             contentColor = colors.textPrimary,
-            checkedContainerColor = if (light) PdfEditorLayout.activeTileLight else colors.primaryContainer,
+            checkedContainerColor = if (colors.isGlass) Color.Transparent else if (light) PdfEditorLayout.activeTileLight else colors.primaryContainer,
             checkedContentColor = if (light) PdfEditorLayout.sheetAccentInk else colors.dockSelectedIcon
         )
     ) { Icon(icon, stringResource(label), Modifier.size(PdfEditorLayout.toolIcon)) }

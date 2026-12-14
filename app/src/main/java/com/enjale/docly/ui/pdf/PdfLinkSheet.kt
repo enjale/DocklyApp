@@ -48,17 +48,17 @@ internal fun PdfLinkSheet(element: PdfElement.Text?, onDismiss: () -> Unit, onAp
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), isError = url.isNotBlank() && valid == null)
         }
         if (label.isNotBlank() || url.isNotBlank()) {
+            val previewSurface = if (colors.isGlass) Modifier.pdfGlassControl(corner)
+                else Modifier.background(if (light) PdfEditorLayout.activeTileLight else colors.primaryContainer, corner)
+            val badgeSurface = if (colors.isGlass) Modifier.pdfGlassControl(CircleShape, selected = true)
+                else Modifier.background(if (light) PdfEditorLayout.sheetBadgeStart else colors.dockSelected, CircleShape)
             Column(verticalArrangement = Arrangement.spacedBy(DocklySpacing.sm)) {
                 Text(stringResource(R.string.pdf_tools_preview), style = MaterialTheme.typography.titleSmall)
                 Row(
-                    Modifier.fillMaxWidth().background(
-                        if (light) PdfEditorLayout.activeTileLight else colors.primaryContainer, corner
-                    ).padding(DocklySpacing.md),
+                    Modifier.fillMaxWidth().then(previewSurface).padding(DocklySpacing.md),
                     horizontalArrangement = Arrangement.spacedBy(DocklySpacing.md), verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(Modifier.size(PdfEditorLayout.panelControlHeight).background(
-                        if (light) PdfEditorLayout.sheetBadgeStart else colors.dockSelected, CircleShape
-                    ), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(PdfEditorLayout.panelControlHeight).then(badgeSurface), contentAlignment = Alignment.Center) {
                         Icon(Icons.Outlined.Link, null, tint = if (light) PdfEditorLayout.sheetAccentInk else colors.dockSelectedIcon)
                     }
                     Column {

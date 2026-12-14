@@ -1,14 +1,10 @@
 package com.enjale.docly.ui.pdf
 
-import android.text.StaticLayout
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -17,23 +13,25 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.enjale.docly.R
 import com.enjale.docly.engine.pdf.*
 import com.enjale.docly.ui.design.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
-internal fun PdfPagesSheet(editor: PdfEditorState, onDismiss: () -> Unit) {
-    var reorder by remember { mutableStateOf(false) }
-    var delete by remember { mutableStateOf(false) }
+internal fun PdfPagesSheet(
+    editor: PdfEditorState,
+    changingOrientation: Boolean,
+    onOrientationChange: (PdfPageOrientation) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var showOrientation by remember { mutableStateOf(false) }
     val count = editor.draft.pages.size
     val canAdd = count < MAX_DRAFT_PAGES
+    val orientation = editor.documentOrientation
     PdfEditorSheet(R.string.pdf_editor_pages, R.string.pdf_editor_pages_detail, Icons.Outlined.Description, onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(DocklySpacing.sm)) {
             PageAction(Icons.Outlined.AddBox, R.string.pdf_tools_add_page, R.string.pdf_editor_add_page_detail, enabled = canAdd) {
@@ -41,44 +39,53 @@ internal fun PdfPagesSheet(editor: PdfEditorState, onDismiss: () -> Unit) {
             }
             PageAction(Icons.Outlined.ContentCopy, R.string.pdf_editor_duplicate_page, R.string.pdf_editor_duplicate_page_detail,
                 enabled = editor.canDuplicatePage) { editor.duplicatePage() }
+            PageAction(Icons.Outlined.ScreenRotation, R.string.pdf_editor_document_orientation,
+                orientation?.label ?: R.string.pdf_editor_mixed_orientations, enabled = !changingOrientation) {
+                showOrientation = !showOrientation
+            }
+            if (showOrientation) PageOrientationOptions(orientation, !changingOrientation, onOrientationChange)
             PageAction(Icons.Outlined.DeleteOutline, R.string.pdf_tools_remove_page, R.string.pdf_editor_remove_page_detail,
-                enabled = count > 1, danger = true) { delete = true }
-            PageAction(Icons.Outlined.SwapVert, R.string.pdf_editor_reorder_pages, R.string.pdf_editor_reorder_pages_detail,
-                enabled = count > 1) { reorder = !reorder }
-            if (delete && count > 1) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { delete = false }) { Text(stringResource(android.R.string.cancel)) }
-                    TextButton(onClick = { editor.deletePage(); delete = false }) { Text(stringResource(R.string.pdf_tools_remove_page)) }
-                }
-            }
-            if (reorder && count > 1) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DocklySpacing.xs)) {
-                    TextButton(onClick = { editor.movePage(editor.pageIndex - 1) }, enabled = editor.pageIndex > 0) {
-                        Text(stringResource(R.string.pdf_editor_page_move_left))
-                    }
-                    TextButton(onClick = { editor.movePage(editor.pageIndex + 1) }, enabled = editor.pageIndex + 1 < count) {
-                        Text(stringResource(R.string.pdf_editor_page_move_right))
-                    }
-                    TextButton(onClick = { reorder = false }) { Text(stringResource(R.string.pdf_editor_done_typing)) }
-                }
-            }
+                enabled = count > 1, danger = true, onClick = editor::deletePage)
         }
         Text(stringResource(R.string.pdf_editor_document_pages), style = MaterialTheme.typography.titleSmall)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(DocklySpacing.md)) {
-            items(editor.draft.pages.indices.toList()) { index ->
-                PageThumbnail(editor.draft.pages[index], index, editor.pageIndex == index) {
-                    editor.goTo(index)
-                    delete = false
-                    if (!reorder) onDismiss()
-                }
-            }
-            if (canAdd) item {
-                OutlinedButton(
-                    onClick = editor::addPage,
-                    modifier = Modifier.width(PdfEditorLayout.sheetThumbnailWidth).aspectRatio(PDF_PAGE_WIDTH.toFloat() / PDF_PAGE_HEIGHT),
-                    shape = RoundedCornerShape(DocklyShapes.small), contentPadding = PaddingValues(DocklySpacing.xs)
-                ) { Icon(Icons.Outlined.Add, stringResource(R.string.pdf_tools_add_page)) }
-            }
+        PdfPageThumbnailStrip(editor, canAdd) { index ->
+            editor.goTo(index)
+            onDismiss()
+        }
+    }
+}
+
+internal val PdfPageOrientation.label: Int
+    @StringRes get() = when (this) {
+        PdfPageOrientation.Portrait -> R.string.pdf_editor_page_portrait
+        PdfPageOrientation.Landscape -> R.string.pdf_editor_page_landscape
+    }
+
+@Composable
+private fun PageOrientationOptions(current: PdfPageOrientation?, enabled: Boolean, onSelect: (PdfPageOrientation) -> Unit) {
+    val colors = LocalDocklyColors.current
+    val shape = if (colors.isGlass) CircleShape else RoundedCornerShape(DocklyShapes.medium)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DocklySpacing.sm)) {
+        for (orientation in PdfPageOrientation.entries) {
+            val selected = orientation == current
+            FilterChip(
+                selected = selected, enabled = enabled, onClick = { onSelect(orientation) },
+                modifier = Modifier.weight(1f).then(
+                    if (colors.isGlass) Modifier.pdfGlassControl(shape, selected = selected) else Modifier
+                ),
+                shape = shape,
+                label = { Text(stringResource(orientation.label)) },
+                leadingIcon = if (selected) {
+                    { Icon(Icons.Outlined.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                } else null,
+                colors = FilterChipDefaults.filterChipColors(
+                    labelColor = colors.textPrimary,
+                    selectedContainerColor = if (colors.isGlass) Color.Transparent else colors.primaryContainer,
+                    selectedLabelColor = colors.textPrimary,
+                    selectedLeadingIconColor = colors.textPrimary
+                ),
+                border = if (colors.isGlass) null else FilterChipDefaults.filterChipBorder(enabled = enabled, selected = selected)
+            )
         }
     }
 }
@@ -90,15 +97,19 @@ private fun PageAction(
     val colors = LocalDocklyColors.current
     val light = LocalAppearanceMode.current == AppearanceMode.Light
     val corner = RoundedCornerShape(DocklyShapes.document)
+    val surface = if (colors.isGlass) Modifier.pdfGlassControl(corner)
+        else Modifier.clip(corner).background(if (light) PdfEditorLayout.inspectorLightTop else colors.surfaceVariant)
+    val badge = if (colors.isGlass) Modifier.pdfGlassControl(CircleShape, selected = enabled && !danger)
+        else Modifier.background(
+            if (danger && light) PdfEditorLayout.deleteTileLight else if (light) PdfEditorLayout.activeTileLight else colors.primaryContainer,
+            RoundedCornerShape(DocklyShapes.medium)
+        )
     Row(
-        Modifier.fillMaxWidth().clip(corner).background(if (light) PdfEditorLayout.inspectorLightTop else colors.surfaceVariant)
+        Modifier.fillMaxWidth().then(surface)
             .clickable(enabled = enabled, onClick = onClick).padding(DocklySpacing.sm),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DocklySpacing.md)
     ) {
-        Box(Modifier.size(PdfEditorLayout.panelControlHeight).background(
-            if (danger && light) PdfEditorLayout.deleteTileLight else if (light) PdfEditorLayout.activeTileLight else colors.primaryContainer,
-            RoundedCornerShape(DocklyShapes.medium)
-        ), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(PdfEditorLayout.panelControlHeight).then(badge), contentAlignment = Alignment.Center) {
             Icon(icon, null, Modifier.size(PdfEditorLayout.toolIcon),
                 tint = if (!enabled) colors.textDisabled else if (danger) MaterialTheme.colorScheme.error else colors.dockSelectedIcon)
         }
@@ -109,48 +120,5 @@ private fun PageAction(
             Text(stringResource(detail), color = if (enabled) colors.textSecondary else colors.textDisabled,
                 style = MaterialTheme.typography.bodySmall)
         }
-    }
-}
-
-@Composable
-private fun PageThumbnail(page: PdfDraftPage, index: Int, selected: Boolean, onClick: () -> Unit) {
-    val colors = LocalDocklyColors.current
-    val shapes = RoundedCornerShape(DocklyShapes.small)
-    val text by produceState<Map<Long, StaticLayout>>(emptyMap(), page) {
-        value = emptyMap()
-        value = withContext(Dispatchers.Default) {
-            page.elements.filterIsInstance<PdfElement.Text>().filter { it.value.isNotBlank() }
-                .associate { it.id to draftTextLayout(it) }
-        }
-    }
-    Column(
-        Modifier.width(PdfEditorLayout.sheetThumbnailWidth).clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DocklySpacing.xs)
-    ) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(PDF_PAGE_WIDTH.toFloat() / PDF_PAGE_HEIGHT).clip(shapes)
-            .background(PdfEditorLayout.paper).border(PdfEditorLayout.selectionBorder / 2,
-                if (selected) PdfEditorLayout.sheetPrimary else colors.border, shapes)) {
-            drawIntoCanvas { surface ->
-                val native = surface.nativeCanvas
-                val save = native.save()
-                native.scale(size.width / PDF_PAGE_WIDTH, size.height / PDF_PAGE_HEIGHT)
-                for (element in page.elements) when (element) {
-                    is PdfElement.Shape -> native.drawDraftShape(element, element.frame.rect())
-                    is PdfElement.Text -> text[element.id]?.let { layout ->
-                        val origin = native.save()
-                        native.translate(element.frame.x * PDF_PAGE_WIDTH, element.frame.y * PDF_PAGE_HEIGHT)
-                        layout.draw(native)
-                        native.restoreToCount(origin)
-                    }
-                    is PdfElement.Image -> {
-                        val frame = element.visibleFrame
-                        native.drawDraftShape(PdfElement.Shape(element.id, PdfShape.Rectangle, PdfInk.Lavender, frame), frame.rect())
-                    }
-                }
-                native.restoreToCount(save)
-            }
-        }
-        Text((index + 1).toString(), fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            style = MaterialTheme.typography.labelMedium)
     }
 }

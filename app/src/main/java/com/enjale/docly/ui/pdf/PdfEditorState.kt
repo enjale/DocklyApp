@@ -15,12 +15,19 @@ import com.enjale.docly.engine.pdf.PdfDraftPage
 import com.enjale.docly.engine.pdf.PdfElement
 import com.enjale.docly.engine.pdf.PdfFrame
 import com.enjale.docly.engine.pdf.PdfCrop
+import com.enjale.docly.engine.pdf.PdfPageOrientation
 import com.enjale.docly.engine.pdf.PdfTextStyle
 import com.enjale.docly.engine.pdf.draftTextLayout
-import com.enjale.docly.engine.pdf.PDF_PAGE_HEIGHT
+import com.enjale.docly.engine.pdf.pdfDocumentBaseName
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 internal class PdfEditorState {
     var draft by mutableStateOf(PdfDraft())
+        private set
+    var documentName by mutableStateOf<String?>(null)
         private set
     var pageIndex by mutableIntStateOf(0)
         private set
@@ -44,12 +51,20 @@ internal class PdfEditorState {
         private set
 
     val page: PdfDraftPage get() = draft.pages[pageIndex]
+    val documentOrientation: PdfPageOrientation? get() =
+        page.orientation.takeIf { orientation -> draft.pages.all { it.orientation == orientation } }
     val selected: PdfElement? get() = page.elements.firstOrNull { it.id == selectedId }
     private val imageCount: Int get() = draft.pages.sumOf { page -> page.elements.count { it is PdfElement.Image } }
     val canAddImage: Boolean get() = imageCount < MAX_DRAFT_IMAGES
     val canDuplicatePage: Boolean get() =
         draft.pages.size < MAX_DRAFT_PAGES && imageCount + page.elements.count { it is PdfElement.Image } <= MAX_DRAFT_IMAGES
-    val hasContent: Boolean get() = draft.pages.any { it.elements.isNotEmpty() }
+    val hasContent: Boolean get() = documentName != null || draft.pages.any {
+        it.elements.isNotEmpty() || it.orientation != PdfPageOrientation.Portrait
+    }
+
+    fun renameDocument(name: String) {
+        documentName = pdfDocumentBaseName(name)
+    }
 
     fun select(id: Long?) {
         if (editingTextId != id) finishText()
@@ -64,7 +79,7 @@ internal class PdfEditorState {
 
     fun addPage() {
         if (draft.pages.size >= MAX_DRAFT_PAGES) return
-        update(PdfDraft(draft.pages + PdfDraftPage()))
+        update(PdfDraft(draft.pages + PdfDraftPage(orientation = page.orientation)))
         goTo(draft.pages.lastIndex)
     }
 
@@ -76,7 +91,7 @@ internal class PdfEditorState {
 
     fun duplicatePage() {
         if (!canDuplicatePage) return
-        val copy = PdfDraftPage(page.elements.map {
+        val copy = page.copy(elements = page.elements.map {
             when (it) {
                 is PdfElement.Image -> it.copy(id = nextId++)
                 is PdfElement.Shape -> it.copy(id = nextId++)
@@ -89,13 +104,50 @@ internal class PdfEditorState {
         goTo(position)
     }
 
-    fun movePage(destination: Int) {
-        if (destination !in draft.pages.indices || destination == pageIndex) return
+    fun movePage(source: Int, destination: Int) {
+        if (source !in draft.pages.indices || destination !in draft.pages.indices || source == destination) return
+        val activePage = when {
+            pageIndex == source -> destination
+            source < pageIndex && pageIndex <= destination -> pageIndex - 1
+            destination <= pageIndex && pageIndex < source -> pageIndex + 1
+            else -> pageIndex
+        }
         val pages = draft.pages.toMutableList()
-        val current = pages.removeAt(pageIndex)
-        pages.add(destination, current)
+        pages.add(destination, pages.removeAt(source))
+        finishText()
+        gesture = null
         update(PdfDraft(pages))
-        goTo(destination)
+        pageIndex = activePage
+    }
+
+    suspend fun setDocumentOrientation(orientation: PdfPageOrientation) {
+        while (true) {
+            val before = draft
+            if (before.pages.all { it.orientation == orientation }) return
+            val pages = withContext(Dispatchers.Default) {
+                val context = currentCoroutineContext()
+                before.pages.map { page ->
+                    context.ensureActive()
+                    if (page.orientation == orientation) page else page.copy(
+                        orientation = orientation,
+                        elements = page.elements.map { element ->
+                            context.ensureActive()
+                            when (element) {
+                                is PdfElement.Text -> if (element.value.isEmpty()) element else element.fitText(orientation)
+                                is PdfElement.Shape -> element.copy(frame = element.frame.fitToPage(page.orientation, orientation))
+                                is PdfElement.Image -> element.copy(frame = element.frame.fitToPage(page.orientation, orientation))
+                            }
+                        }
+                    )
+                }
+            }
+            // Reapply to the latest draft if a page was edited while its layout was being calculated.
+            endGesture()
+            if (draft !== before) continue
+            finishText()
+            update(PdfDraft(pages))
+            return
+        }
     }
 
     fun newText(): PdfElement.Text {
@@ -138,8 +190,12 @@ internal class PdfEditorState {
     }
 
     fun putText(element: PdfElement.Text, typing: Boolean = false) {
-        val height = (draftTextLayout(element).height.toFloat() / PDF_PAGE_HEIGHT).coerceIn(0.035f, 1f)
-        put(element.copy(frame = element.frame.copy(height = height, y = element.frame.y.coerceAtMost(1f - height))), typing)
+        put(element.fitText(page.orientation), typing)
+    }
+
+    private fun PdfElement.Text.fitText(orientation: PdfPageOrientation): PdfElement.Text {
+        val height = (draftTextLayout(this, orientation).height.toFloat() / orientation.height).coerceIn(0.035f, 1f)
+        return copy(frame = frame.copy(height = height, y = frame.y.coerceAtMost(1f - height)))
     }
 
     fun put(element: PdfElement) = put(element, typing = false)
@@ -195,6 +251,7 @@ internal class PdfEditorState {
 
     fun start(initial: PdfDraft) {
         draft = initial
+        documentName = null
         nextId = (initial.pages.flatMap { it.elements }.maxOfOrNull { it.id } ?: 0L) + 1L
         finishText()
         editingImage = null
@@ -297,8 +354,12 @@ internal class PdfEditorState {
     }
 
     private fun replaceElements(elements: List<PdfElement>, typing: Boolean = false) {
+        replacePage(page.copy(elements = elements), typing)
+    }
+
+    private fun replacePage(replacement: PdfDraftPage, typing: Boolean = false) {
         update(PdfDraft(draft.pages.mapIndexed { index, page ->
-            if (index == pageIndex) PdfDraftPage(elements) else page
+            if (index == pageIndex) replacement else page
         }), typing)
     }
 }

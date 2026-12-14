@@ -11,7 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.enjale.docly.R
 import com.enjale.docly.engine.pdf.AndroidPdfToolsEngine
 import com.enjale.docly.engine.pdf.PdfExport
-import com.enjale.docly.engine.pdf.PdfPreview
+import com.enjale.docly.engine.pdf.PdfPreviewInfo
 import com.enjale.docly.engine.pdf.PdfToolError
 import com.enjale.docly.engine.pdf.PdfToolException
 import com.enjale.docly.engine.pdf.PdfToolRequest
@@ -25,6 +25,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 
 internal class PdfToolsViewModel(application: Application) : AndroidViewModel(application) {
     private val engine: PdfToolsEngine = AndroidPdfToolsEngine(application)
+    private val previewDispatcher = Dispatchers.IO.limitedParallelism(2)
     val editor = PdfEditorState()
 
     sealed interface State {
@@ -98,8 +99,19 @@ internal class PdfToolsViewModel(application: Application) : AndroidViewModel(ap
         state = State.Idle
     }
 
-    suspend fun preview(export: PdfExport, page: Int): PdfPreview =
-        withContext(Dispatchers.IO) { engine.preview(export, page) }
+    suspend fun previewInfo(export: PdfExport): PdfPreviewInfo =
+        withContext(previewDispatcher) { engine.previewInfo(export) }
+
+    suspend fun preview(export: PdfExport, page: Int, maxEdge: Int): Bitmap {
+        var pending: Bitmap? = null
+        try {
+            val bitmap = withContext(previewDispatcher) { engine.preview(export, page, maxEdge).also { pending = it } }
+            pending = null
+            return bitmap
+        } finally {
+            pending?.recycle()
+        }
+    }
 
     suspend fun editorImage(uri: Uri): Bitmap = withContext(Dispatchers.IO) { engine.editorImage(uri) }
 

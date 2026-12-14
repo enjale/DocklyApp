@@ -165,10 +165,11 @@ internal fun Modifier.opticalSurface(
     shape: CornerBasedShape,
     tint: Color,
     polished: Boolean = false,
-    exportedBackdrop: LayerBackdrop? = null
+    exportedBackdrop: LayerBackdrop? = null,
+    fallback: Modifier = Modifier.glassCard(shape)
 ): Modifier {
     val glass = LocalGlassBackdrop.current
-    if (glass == null) return glassCard(shape)
+    if (glass == null) return then(fallback)
 
     val reflection = remember {
         Brush.verticalGradient(
@@ -206,17 +207,6 @@ internal fun Modifier.opticalSurface(
 @Composable
 internal fun Modifier.dockGlassSurface(exportedBackdrop: LayerBackdrop? = null): Modifier =
     opticalSurface(CircleShape, LocalDocklyColors.current.dockBackground, polished = true, exportedBackdrop = exportedBackdrop)
-
-/** Broad PDF surfaces use the dock's polished rim with an inexpensive, legible tint. */
-internal fun Modifier.pdfGlassPanel(shape: Shape): Modifier = clip(shape)
-    .background(
-        Brush.verticalGradient(
-            0f to GlassStyle.pdfPanelHighlight,
-            0.28f to GlassStyle.pdfPanelTint,
-            1f to GlassStyle.pdfPanelBase
-        )
-    )
-    .glassRim(shape, polished = true)
 
 internal fun Modifier.dialogSurface(colors: DocklyColors, shape: Shape): Modifier =
     if (colors.isGlass) clip(shape).background(GlassStyle.modalBackground).glassRim(shape)

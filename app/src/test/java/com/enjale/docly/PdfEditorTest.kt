@@ -1,13 +1,18 @@
 package com.enjale.docly
 
 import com.enjale.docly.engine.pdf.PdfFrame
+import com.enjale.docly.engine.pdf.PdfDraft
+import com.enjale.docly.engine.pdf.PdfDraftPage
 import com.enjale.docly.engine.pdf.PdfElement
+import com.enjale.docly.engine.pdf.PdfExport
 import com.enjale.docly.engine.pdf.PdfInk
 import com.enjale.docly.engine.pdf.PdfPageLink
+import com.enjale.docly.engine.pdf.PdfPageOrientation
 import com.enjale.docly.engine.pdf.PdfShape
 import com.enjale.docly.engine.pdf.appendDraftLinks
 import com.enjale.docly.engine.pdf.pdfWebUrl
 import com.enjale.docly.ui.pdf.PdfEditorState
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -62,6 +67,48 @@ class PdfEditorTest {
     }
 
     @Test
+    fun documentNameSuppliesOnePdfExtensionAndResetsForANewDraft() {
+        val editor = PdfEditorState()
+        editor.renameDocument("  Informe de gestión/2026.PDF  ")
+        assertTrue(editor.hasContent)
+        val export = PdfExport(files.newFile("preview.pdf"), requireNotNull(editor.documentName), emptySet())
+        assertEquals("Informe de gestión_2026.pdf", export.suggestedName)
+
+        editor.renameDocument(" .pdf ")
+        assertNull(editor.documentName)
+        editor.renameDocument("Another PDF")
+        editor.reset()
+        assertNull(editor.documentName)
+        assertFalse(editor.hasContent)
+    }
+
+    @Test
+    fun shapeHexColorsStayIndependentWhenEditingAndUndoing() {
+        val editor = PdfEditorState()
+        editor.insertShape(PdfElement.Shape(0L, PdfShape.Star, PdfInk.Blue, border = PdfInk.Gray, borderWidth = 5f))
+        val original = editor.selected as PdfElement.Shape
+        val fill = 0xFF2196F3.toInt()
+        val border = 0xFFF97D31.toInt()
+
+        val changed = original.withFillArgb(fill).withBorderArgb(border)
+        editor.put(changed)
+        val transparentBorder = changed.withBorderArgb(null)
+        editor.put(transparentBorder)
+
+        val current = editor.page.elements.single() as PdfElement.Shape
+        assertEquals(PdfShape.Star, current.shape)
+        assertEquals(5f, current.borderWidth, 0f)
+        assertEquals(fill, current.fillArgb)
+        assertNull(current.borderArgb)
+        editor.undo()
+        val restored = editor.page.elements.single() as PdfElement.Shape
+        assertEquals(fill, restored.fillArgb)
+        assertEquals(border, restored.borderArgb)
+        editor.undo()
+        assertEquals(original, editor.page.elements.single())
+    }
+
+    @Test
     fun duplicatingAndReorderingPagesPreservesIndependentElementsAndUndo() {
         val editor = PdfEditorState()
         editor.addTextBlock()
@@ -69,10 +116,101 @@ class PdfEditorTest {
         editor.duplicatePage()
         val duplicate = editor.page
         assertNotEquals(original.elements.single().id, duplicate.elements.single().id)
-        editor.movePage(0)
+        editor.movePage(1, 0)
         assertEquals(listOf(duplicate, original), editor.draft.pages)
         editor.undo()
         assertEquals(listOf(original, duplicate), editor.draft.pages)
+    }
+
+    @Test
+    fun movingAnotherPageAcrossTheDocumentKeepsTheActivePageAndCanBeUndone() {
+        val editor = PdfEditorState()
+        repeat(4) { index ->
+            if (index > 0) editor.addPage()
+            editor.addTextBlock()
+        }
+        val original = editor.draft.pages
+        editor.goTo(2)
+        editor.movePage(0, 3)
+        assertEquals(listOf(original[1], original[2], original[3], original[0]), editor.draft.pages)
+        assertEquals(1, editor.pageIndex)
+        assertSame(original[2], editor.page)
+
+        editor.undo()
+        assertEquals(original, editor.draft.pages)
+        assertEquals(2, editor.pageIndex)
+        editor.redo()
+        assertSame(original[2], editor.page)
+        assertSame(original[0], editor.draft.pages.last())
+    }
+
+    @Test
+    fun deletingTheCurrentPageImmediatelyLeavesAtLeastOnePageAndCanBeUndone() {
+        val editor = PdfEditorState()
+        val first = editor.page
+        editor.addPage()
+        editor.addTextBlock()
+        val second = editor.page
+        editor.deletePage()
+        editor.deletePage()
+        assertEquals(listOf(first), editor.draft.pages)
+        assertEquals(0, editor.pageIndex)
+
+        editor.undo()
+        assertEquals(listOf(first, second), editor.draft.pages)
+        assertEquals(1, editor.pageIndex)
+    }
+
+    @Test
+    fun documentOrientationChangesEveryPageAndIsInheritedByNewPages() = runBlocking {
+        val editor = PdfEditorState()
+        repeat(5) { editor.addPage() }
+        editor.goTo(2)
+        val portrait = editor.draft
+        editor.setDocumentOrientation(PdfPageOrientation.Landscape)
+        assertTrue(editor.hasContent)
+        assertTrue(editor.draft.pages.all { it.orientation == PdfPageOrientation.Landscape })
+        assertEquals(2, editor.pageIndex)
+        assertEquals(842, editor.page.orientation.width)
+        assertEquals(595, editor.page.orientation.height)
+
+        editor.undo()
+        assertEquals(portrait, editor.draft)
+        editor.redo()
+        assertTrue(editor.draft.pages.all { it.orientation == PdfPageOrientation.Landscape })
+        editor.addTextBlock()
+        editor.duplicatePage()
+        assertEquals(PdfPageOrientation.Landscape, editor.page.orientation)
+        assertEquals(1, editor.page.elements.size)
+        editor.addPage()
+        assertEquals(PdfPageOrientation.Landscape, editor.page.orientation)
+        assertTrue(editor.page.elements.isEmpty())
+        editor.setDocumentOrientation(PdfPageOrientation.Portrait)
+        assertTrue(editor.draft.pages.all { it.orientation == PdfPageOrientation.Portrait })
+    }
+
+    @Test
+    fun orientationAlsoUpdatesNonSelectedPagesInAMixedDraftAndPreservesShapeProportions() = runBlocking {
+        val editor = PdfEditorState()
+        val frame = PdfFrame(0.5f, 0.1f, 0.4f, 0.85f)
+        val portrait = PdfDraftPage(listOf(PdfElement.Shape(1L, PdfShape.Oval, PdfInk.Blue, frame)))
+        val landscape = PdfDraftPage(orientation = PdfPageOrientation.Landscape)
+        val before = PdfDraft(listOf(landscape, portrait))
+        editor.start(before)
+        assertNull(editor.documentOrientation)
+
+        editor.setDocumentOrientation(PdfPageOrientation.Landscape)
+        assertEquals(PdfPageOrientation.Landscape, editor.documentOrientation)
+        assertSame(landscape, editor.page)
+        val updated = editor.draft.pages[1]
+        val fitted = updated.elements.single().frame
+        val oldRatio = frame.width * portrait.orientation.width / (frame.height * portrait.orientation.height)
+        val newRatio = fitted.width * updated.orientation.width / (fitted.height * updated.orientation.height)
+        assertEquals(oldRatio, newRatio, 0.001f)
+        assertTrue(fitted.x + fitted.width <= 1f)
+        assertTrue(fitted.y + fitted.height <= 1f)
+        editor.undo()
+        assertEquals(before, editor.draft)
     }
 
     @Test

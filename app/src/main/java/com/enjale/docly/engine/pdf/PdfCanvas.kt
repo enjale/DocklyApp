@@ -20,8 +20,8 @@ import java.io.File
 internal class PdfCanvas(private val document: PdfDocument) {
     private var pageCount = 0
 
-    fun page(width: Int = PDF_PAGE_WIDTH, height: Int = PDF_PAGE_HEIGHT, draw: (Canvas) -> Unit) {
-        val page = document.startPage(PdfDocument.PageInfo.Builder(width, height, ++pageCount).create())
+    fun page(orientation: PdfPageOrientation, draw: (Canvas) -> Unit) {
+        val page = document.startPage(PdfDocument.PageInfo.Builder(orientation.width, orientation.height, ++pageCount).create())
         try {
             page.canvas.drawColor(Color.WHITE)
             draw(page.canvas)
@@ -42,12 +42,12 @@ internal suspend fun writePdf(file: File, draw: suspend PdfCanvas.() -> Unit) {
     }
 }
 
-internal fun PdfFrame.rect() = RectF(
-    x * PDF_PAGE_WIDTH, y * PDF_PAGE_HEIGHT,
-    (x + width) * PDF_PAGE_WIDTH, (y + height) * PDF_PAGE_HEIGHT
+internal fun PdfFrame.rect(orientation: PdfPageOrientation) = RectF(
+    x * orientation.width, y * orientation.height,
+    (x + width) * orientation.width, (y + height) * orientation.height
 )
 
-internal fun draftTextLayout(element: PdfElement.Text): StaticLayout {
+internal fun draftTextLayout(element: PdfElement.Text, orientation: PdfPageOrientation): StaticLayout {
     val style = element.style
     val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = style.customColor ?: style.color.argb
@@ -63,7 +63,8 @@ internal fun draftTextLayout(element: PdfElement.Text): StaticLayout {
         PdfList.Bulleted -> element.value.lineSequence().joinToString("\n") { "•  $it" }
         PdfList.Numbered -> element.value.lineSequence().mapIndexed { index, line -> "${index + 1}.  $line" }.joinToString("\n")
     }
-    return StaticLayout.Builder.obtain(text, 0, text.length, paint, (element.frame.width * PDF_PAGE_WIDTH).toInt().coerceAtLeast(1))
+    val width = (element.frame.width * orientation.width).toInt().coerceAtLeast(1)
+    return StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
         .setTextDirection(android.text.TextDirectionHeuristics.LTR)
         .setAlignment(when (style.alignment) {
             PdfAlignment.Left, PdfAlignment.Justified -> Layout.Alignment.ALIGN_NORMAL
@@ -110,7 +111,7 @@ internal fun Canvas.drawDraftImage(bitmap: Bitmap, frame: RectF, image: PdfEleme
 }
 
 internal fun Canvas.drawDraftShape(element: PdfElement.Shape, frame: RectF) {
-    val inset = if (element.border != null) element.borderWidth / 2f else 0f
+    val inset = if (element.borderArgb != null) element.borderWidth / 2f else 0f
     val box = RectF(frame).apply { inset(inset.coerceAtMost(width() / 2), inset.coerceAtMost(height() / 2)) }
     val path = Path().apply {
         when (element.shape) {
@@ -156,12 +157,12 @@ internal fun Canvas.drawDraftShape(element: PdfElement.Shape, frame: RectF) {
         }
     }
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    element.color?.takeIf { element.shape != PdfShape.Line }?.let {
-        paint.color = it.argb
+    element.fillArgb?.takeIf { element.shape != PdfShape.Line }?.let {
+        paint.color = it
         drawPath(path, paint)
     }
-    element.border?.let {
-        paint.color = it.argb
+    element.borderArgb?.let {
+        paint.color = it
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = element.borderWidth
         paint.strokeJoin = Paint.Join.ROUND

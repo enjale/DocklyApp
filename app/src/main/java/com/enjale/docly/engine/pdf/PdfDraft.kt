@@ -11,8 +11,16 @@ internal const val MAX_BLOCK_TEXT = 4_000
 internal data class PdfDraft(val pages: List<PdfDraftPage> = listOf(PdfDraftPage()))
 
 internal data class PdfDraftPage(
-    val elements: List<PdfElement> = emptyList()
+    val elements: List<PdfElement> = emptyList(),
+    val orientation: PdfPageOrientation = PdfPageOrientation.Portrait
 )
+
+internal enum class PdfPageOrientation(val width: Int, val height: Int) {
+    Portrait(PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT),
+    Landscape(PDF_PAGE_HEIGHT, PDF_PAGE_WIDTH);
+
+    val aspectRatio: Float get() = width.toFloat() / height
+}
 
 internal enum class PdfFont(val androidFamily: String) {
     Sans("sans-serif"), Serif("serif"), Mono("monospace")
@@ -61,6 +69,15 @@ internal data class PdfFrame(val x: Float, val y: Float, val width: Float, val h
         width = (width + dw).coerceIn(minOf(MIN_SIZE, 1f - x), 1f - x),
         height = (height + dh).coerceIn(minOf(MIN_SIZE, 1f - y), 1f - y)
     )
+
+    fun fitToPage(from: PdfPageOrientation, to: PdfPageOrientation): PdfFrame {
+        val targetWidth = width * from.width / to.width
+        val targetHeight = height * from.height / to.height
+        val scale = 1f / maxOf(1f, targetWidth, targetHeight)
+        val fittedWidth = (targetWidth * scale).coerceAtMost(1f)
+        val fittedHeight = (targetHeight * scale).coerceAtMost(1f)
+        return PdfFrame(x.coerceAtMost(1f - fittedWidth), y.coerceAtMost(1f - fittedHeight), fittedWidth, fittedHeight)
+    }
 
     fun resizeCorner(dx: Float, dy: Float, left: Boolean, top: Boolean, locked: Boolean): PdfFrame {
         val anchorX = if (left) x + width else x
@@ -127,6 +144,15 @@ internal sealed interface PdfElement {
         val color: PdfInk?,
         override val frame: PdfFrame = PdfFrame(0.15f, 0.30f, 0.45f, 0.20f),
         val border: PdfInk? = null,
-        val borderWidth: Float = 2f
-    ) : PdfElement
+        val borderWidth: Float = 2f,
+        val customFillColor: Int? = null,
+        val customBorderColor: Int? = null
+    ) : PdfElement {
+        val fillArgb: Int? get() = customFillColor ?: color?.argb
+        val borderArgb: Int? get() = customBorderColor ?: border?.argb
+
+        fun withFillArgb(argb: Int?): Shape = if (argb == fillArgb) this else copy(color = null, customFillColor = argb)
+
+        fun withBorderArgb(argb: Int?): Shape = if (argb == borderArgb) this else copy(border = null, customBorderColor = argb)
+    }
 }

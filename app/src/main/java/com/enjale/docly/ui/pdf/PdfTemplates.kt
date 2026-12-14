@@ -4,12 +4,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -19,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import com.enjale.docly.R
 import com.enjale.docly.engine.pdf.*
 import com.enjale.docly.ui.design.*
@@ -30,6 +33,7 @@ internal enum class PdfTemplate(val label: Int) {
 
 @Composable
 internal fun PdfStartScreen(gallery: Boolean, onGallery: () -> Unit, onClose: () -> Unit, onStart: (PdfDraft) -> Unit) {
+    val colors = LocalDocklyColors.current
     PdfWorkspace(onDismiss = onClose) {
         Row(Modifier.fillMaxWidth().pdfGlassHeader(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) {
@@ -47,7 +51,7 @@ internal fun PdfStartScreen(gallery: Boolean, onGallery: () -> Unit, onClose: ()
             if (!gallery) {
                 DocklyLogo(Modifier.padding(top = DocklySpacing.md))
                 Text(stringResource(R.string.pdf_create_subtitle), style = MaterialTheme.typography.titleMedium,
-                    color = LocalDocklyColors.current.textSecondary)
+                    color = colors.textSecondary)
                 Spacer(Modifier.height(DocklySpacing.sm))
                 PdfStartCard(Icons.Outlined.Add, R.string.pdf_create_blank, R.string.pdf_create_blank_detail) { onStart(PdfDraft()) }
                 PdfStartCard(Icons.Outlined.Description, R.string.pdf_create_from_template, R.string.pdf_create_template_detail) {
@@ -58,7 +62,10 @@ internal fun PdfStartScreen(gallery: Boolean, onGallery: () -> Unit, onClose: ()
                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(stringResource(R.string.pdf_templates), style = MaterialTheme.typography.titleLarge)
-                    TextButton(onClick = onGallery) { Text(stringResource(R.string.pdf_templates_all)) }
+                    TextButton(
+                        onClick = onGallery,
+                        modifier = if (colors.isGlass) Modifier.pdfGlassControl(CircleShape) else Modifier
+                    ) { Text(stringResource(R.string.pdf_templates_all)) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DocklySpacing.sm)) {
                     PdfTemplate.entries.forEach { TemplateCard(it, Modifier.weight(1f), onStart) }
@@ -77,20 +84,33 @@ internal fun PdfStartScreen(gallery: Boolean, onGallery: () -> Unit, onClose: ()
 @Composable
 private fun PdfStartCard(symbol: ImageVector, title: Int, description: Int, onClick: () -> Unit) {
     val colors = LocalDocklyColors.current
+    val cardShape = RoundedCornerShape(if (colors.isGlass) PdfEditorLayout.glassPanelCorner else DocklyShapes.tool)
+    val cardSurface = if (colors.isGlass) Modifier.pdfGlassShadow(cardShape).pdfGlassControl(cardShape)
+        else Modifier.docklySurface(colors, cardShape)
+    val badge = if (colors.isGlass) Modifier.size(PdfEditorLayout.glassStartIcon).pdfGlassControl(CircleShape, selected = true)
+        else Modifier.size(PdfEditorLayout.startIconTile)
     Row(
-        Modifier.fillMaxWidth().docklySurface(colors, RoundedCornerShape(DocklyShapes.tool))
-            .clickable(onClick = onClick).padding(DocklySpacing.lg),
+        Modifier.fillMaxWidth().then(cardSurface)
+            .clickable(role = Role.Button, onClick = onClick).padding(DocklySpacing.lg),
         horizontalArrangement = Arrangement.spacedBy(DocklySpacing.default),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(shape = RoundedCornerShape(DocklyShapes.document), color = colors.dockSelected) {
-            Box(Modifier.size(PdfEditorLayout.startIconTile), contentAlignment = Alignment.Center) {
-                Icon(symbol, null, tint = colors.dockSelectedIcon)
+        if (colors.isGlass) {
+            Box(badge, contentAlignment = Alignment.Center) { Icon(symbol, null, tint = colors.dockSelectedIcon) }
+        } else {
+            Surface(shape = RoundedCornerShape(DocklyShapes.document), color = colors.dockSelected) {
+                Box(badge, contentAlignment = Alignment.Center) {
+                    Icon(symbol, null, tint = colors.dockSelectedIcon)
+                }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(DocklySpacing.xs)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DocklySpacing.xs)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(description), color = colors.textSecondary, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (colors.isGlass) {
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null,
+                Modifier.size(PdfEditorLayout.toolIcon), tint = colors.textSecondary)
         }
     }
 }
@@ -98,17 +118,19 @@ private fun PdfStartCard(symbol: ImageVector, title: Int, description: Int, onCl
 @Composable
 private fun TemplateCard(template: PdfTemplate, modifier: Modifier, onStart: (PdfDraft) -> Unit) {
     val draft = templateDraft(template)
-    val elements = draft.pages.first().elements
-    val textLayouts = remember(elements) {
-        elements.filterIsInstance<PdfElement.Text>().associate { it.id to draftTextLayout(it) }
+    val page = draft.pages.first()
+    val orientation = page.orientation
+    val elements = page.elements
+    val textLayouts = remember(page) {
+        elements.filterIsInstance<PdfElement.Text>().associate { it.id to draftTextLayout(it, orientation) }
     }
     val colors = LocalDocklyColors.current
     Column(
-        modifier.clickable { onStart(draft) },
+        modifier.clickable(role = Role.Button) { onStart(draft) },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Surface(
-            Modifier.fillMaxWidth().aspectRatio(PDF_PAGE_WIDTH.toFloat() / PDF_PAGE_HEIGHT),
+            Modifier.fillMaxWidth().aspectRatio(orientation.aspectRatio),
             shape = RoundedCornerShape(DocklyShapes.medium), color = PdfEditorLayout.paper,
             shadowElevation = DocklySpacing.xs
         ) {
@@ -116,9 +138,9 @@ private fun TemplateCard(template: PdfTemplate, modifier: Modifier, onStart: (Pd
                 drawIntoCanvas { canvas ->
                     val native = canvas.nativeCanvas
                     val saved = native.save()
-                    native.scale(size.width / PDF_PAGE_WIDTH, size.height / PDF_PAGE_HEIGHT)
+                    native.scale(size.width / orientation.width, size.height / orientation.height)
                     for (element in elements) {
-                        val bounds = element.frame.rect()
+                        val bounds = element.frame.rect(orientation)
                         when (element) {
                             is PdfElement.Shape -> native.drawDraftShape(element, bounds)
                             is PdfElement.Text -> {
@@ -148,10 +170,12 @@ private fun templateDraft(template: PdfTemplate): PdfDraft {
     val author = stringResource(R.string.pdf_template_author)
     return remember(template, title, headline, placeholder, heading, author) {
         var id = 0L
+        val orientation = PdfPageOrientation.Portrait
         fun text(value: String, y: Float, size: Int, bold: Boolean = false, ink: PdfInk = PdfInk.Black): PdfElement.Text {
             val item = PdfElement.Text(++id, value, PdfTextStyle(size = size, bold = bold, color = ink),
                 PdfFrame(0.08f, y, 0.84f, 0.07f))
-            return item.copy(frame = item.frame.copy(height = draftTextLayout(item).height.toFloat() / PDF_PAGE_HEIGHT))
+            val height = draftTextLayout(item, orientation).height.toFloat() / orientation.height
+            return item.copy(frame = item.frame.copy(height = height))
         }
         fun shape(kind: PdfShape, color: PdfInk, frame: PdfFrame) = PdfElement.Shape(++id, kind, color, frame)
         val elements = when (template) {

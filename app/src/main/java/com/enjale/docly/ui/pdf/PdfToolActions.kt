@@ -128,8 +128,10 @@ internal fun PdfToolActions(
             }
         )
     } else if (route.isEditor) {
+        val defaultName = stringResource(R.string.pdf_editor_untitled_pdf)
         PdfEditorScreen(
             model = model,
+            defaultName = defaultName,
             onClose = {
                 route = route.back()
                 model.editor.reset()
@@ -145,7 +147,7 @@ internal fun PdfToolActions(
             },
             onPreview = {
                 model.editor.finishText()
-                model.prepare(PdfToolRequest.Create(model.editor.draft))
+                model.prepare(PdfToolRequest.Create(model.editor.draft, model.editor.documentName ?: defaultName))
             }
         )
     } else if (route != PdfCreationRoute.Tools) {
