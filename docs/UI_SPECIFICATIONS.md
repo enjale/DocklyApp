@@ -1,6 +1,6 @@
 # Dockly UI specifications
 
-This document records the intended visual behavior and current interaction scope. The latest PDF editor and Liquid Glass changes still need device review. Reference compliance in this document does not imply that every screen has been visually verified.
+This document records the intended visual behavior and current interaction scope. The user has verified the PDF creator on a mobile device. The separate vertical layout for tablets remains future work.
 
 ## HTML mapping
 
@@ -22,7 +22,21 @@ Follow the HTML brand, title, subtitle, format pills and three starred sample do
 
 Use the eight tools in the HTML, from Create PDF to Scan document, in two equal columns. Each card has an outline icon and a short label. Create PDF opens an A4 page editor with styled text blocks and movable and resizable JPEG and PNG images. Convert PDF opens the local DOCX, XLSX, and PPTX picker for LibreOfficeKit export. Both flows show progress, render the generated PDF in an in-app preview, and let the user choose where to save it. Only Create PDF and Convert PDF are currently functional. The other six cards remain disabled.
 
-Create PDF follows the supplied three-screen reference. Its start screen offers a blank document and four editable templates. The editor keeps the page, selection handles and page navigation visible above context-sensitive text and image controls. Title actions provide undo, redo and preview through the document menu. The image panel provides replace, crop, rotate and remove actions, followed by size, aspect lock, alignment, order, opacity and background.
+Create PDF follows the supplied three-screen reference. Its start screen offers a blank document and four editable templates. The editor keeps the page, selection handles and page navigation visible above context-sensitive controls. The title bar offers undo, redo, and a floppy disk icon that opens PDF preview directly. Saving remains an action in the preview. Edit and remove text or links from the text inspector, remove shapes and images from their inspectors, and remove pages from the Pages sheet. The image panel provides replace, crop, rotate and remove actions, followed by size, aspect lock, alignment, order, opacity and background. The user confirmed the PDF creator works as intended on mobile, including its controls and preview.
+
+The Pages sheet expands an inline Portrait and Landscape selector for the whole A4 document. New documents start in portrait, and added or duplicated pages retain the document orientation. Choosing either option applies it to every page, including when a draft starts with mixed orientations. Text reflows and image and shape frames fit without stretching. The editor, thumbnails, and export use the updated page dimensions. One Undo restores the entire previous layout. The user confirmed the orientation controls work on mobile.
+
+Delete removes the current page immediately and keeps at least one page in the draft. The Pages sheet uses larger thumbnails with a 68 dp short edge. Tap a thumbnail to open its page, or hold it and drag to reorder directly. The strip scrolls near either edge during a drag, and releasing a page commits one undo step. Canceling the gesture restores the previous order. Screen readers can move a thumbnail earlier or later through its accessibility actions. The user confirmed the page controls work on mobile. A separate vertical tablet layout remains future work.
+
+### PDF preview
+
+The editor title starts with the localized untitled name. Tap it to edit directly in the header. Done, leaving the field, or opening preview confirms the name. An empty name uses the default, and a typed PDF extension is stripped before the file suggestion adds its extension. Preview information, Save as, share, and print use the renamed file suggestion. The user verified title editing on mobile.
+
+Create and Convert share the same preview. The header groups Back, Save as, and the options menu. The page uses a neutral paper surface with side navigation, a centered page count, and a floating Zoom, Fit, and Rotate dock. Light and Dark use solid surfaces in the same layout. On narrow screens or with larger text, the save action wraps below the title. Liquid Glass uses the shared wallpaper, optical surfaces on the fixed header and dock, and painted glass for the menu and smaller controls.
+
+The options menu opens Android sharing and printing for the generated PDF. Save as uses the system file picker. Full screen hides the app controls and system bars. The thumbnail picker jumps to a page, and continuous scrolling loads pages as they enter view. Document information shows the suggested filename, page count, and file size. Zoom, Fit, and Rotate affect viewing only. Rendering and file copies run off the main thread, and thumbnail images have their own smaller render size. Share grants read access only to an explicitly selected receiving app through the Android chooser.
+
+The user confirmed the Create PDF preview and controls work on mobile. Device review remains for converted PDFs and the separate vertical tablet layout.
 
 ## Settings
 
@@ -36,6 +50,16 @@ The December 13 phone review overrides the original Light gradient and control w
 
 Apply both appearances across all five existing tabs. Dark follows the Light spacing, typography and component hierarchy with solid dark surfaces. Liquid Glass uses the same layout with a shared blue and violet backdrop, refractive floating controls and tinted cards. The effect tiers are documented in DESIGN_SYSTEM.md.
 
-In Liquid Glass, the PDF creation and preview screens expose the shared Dockly wallpaper. The editor tool rail uses the dock's chrome and one moving selection lens. The text and image inspectors and the editor sheets use translucent gradients with polished rims. Repeated controls use tint and borders. PDF paper still displays its document colors.
+In Liquid Glass, the PDF creation and preview screens expose the shared Dockly wallpaper beneath a contrast tint. The start cards use clear highlights, thin directional rims, and circular icon badges. The editor header and tool rail float above the page, and the rail retains one moving selection lens. The page counter and text and image inspectors use rounded translucent surfaces. Editor sheets float above the workspace and fit their content up to a scrollable height limit. Shape choices use high contrast symbols and a brighter selected surface. PDF paper and template thumbnails display their document colors.
+
+All three appearances use the same floating capsules for the PDF editor header and tool rail. Light uses an opaque white surface with a thin border and shadow. Dark uses an opaque dark surface with a thin border. The rail moves one selected capsule behind the tools in every appearance. Light and Dark use their dock selection colors. The user verified the mobile PDF creator across the intended interface. A dedicated vertical tablet layout remains future work.
+
+The header and rail reuse the existing refraction and blur tiers. On API 26–30 and low memory devices, their gradients and rims provide the fallback. The inspectors, sheets and repeated controls use gradients and rims at every tier. User verification covers the mobile device used for review. Compatibility checks across Android API tiers and device sizes remain engineering follow-up.
+
+Liquid Glass editor sheets follow the Home dock approach. Compose measures the sheet before starting the animation and reads motion from its graphics layer. The moving layer owns the sheet clip and shadow. The document page has its own drawing layer so the sheet can move independently. The entrance, exit, and return after a short drag use the dock easing curve and its 130 ms tap duration. The selected tool uses a painted highlight while a sheet is mounted. Check frame pacing on a phone during the first and subsequent openings of Shape, Link, Pages and text formatting. Include a draft with content and repeat with the keyboard open.
+
+The text inspector shows the applied color in a read-only swatch. Its rainbow button opens the floating color sheet in Light, Dark, and Liquid Glass. In the shape sheet, Fill and Border open the same picker above the current form. The figure, stroke width, and scroll position stay in place when the picker closes. The picker accepts transparent fill and border where the shape supports them. Apply updates the shape draft, and Insert or Apply commits the shape to the PDF. The editor and export renderer use the same RGB values.
+
+The color picker uses a short lift and fade with the dock easing curve and a 150 ms transition in all three appearances. It provides a continuous hue and saturation wheel, a brightness slider, editable and copyable HEX, and seven presets. During a drag, the marker and preview update live. The HEX field and brightness gradient update after release. For text, Apply writes the selected color to the block or sets the style for new text. Inside Edit text, Apply updates the local draft. Cancel preserves the previous color. The user verified the mobile PDF creator and its color controls.
 
 Selecting Liquid Glass from another appearance shows a confirmation that explains the potential impact on animation smoothness and battery. Enable saves the appearance. Cancel, Back and dismissal return to the appearance picker. The Liquid Glass dock follows taps and horizontal drags with a clear refractive capsule. Light and Dark use the existing dock motion and selection.
