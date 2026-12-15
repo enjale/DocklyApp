@@ -18,13 +18,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -57,25 +60,63 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
-internal fun PdfEditorPage(model: PdfToolsViewModel, modifier: Modifier, showNavigator: Boolean) {
+internal fun PdfEditorPage(
+    model: PdfToolsViewModel,
+    zoom: MutableState<PdfEditorZoom>,
+    modifier: Modifier,
+    showNavigator: Boolean
+) {
     val editor = model.editor
     val ratio = editor.page.orientation.aspectRatio
     val editing = editor.editingTextId != null
     val freezeWidth = editing || editor.isManipulating
     val scroll = rememberScrollState()
     var restingWidth by remember(ratio) { mutableStateOf(Dp.Unspecified) }
-    val alignment = if (LocalDocklyWideLayout.current && !editing) Alignment.Center else Alignment.TopCenter
-    BoxWithConstraints(modifier, contentAlignment = alignment) {
+    val centerVertically = LocalDocklyWideLayout.current && !editing
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier) {
         val navigatorSpace = if (showNavigator) PdfEditorLayout.navigatorHeight else 0.dp
-        val fittedWidth = minOf(maxWidth, (maxHeight - navigatorSpace).coerceAtLeast(0.dp) * ratio, PdfEditorLayout.maxPageWidth)
+        val availableHeight = (maxHeight - navigatorSpace).coerceAtLeast(0.dp)
+        val fittedWidth = minOf(maxWidth, availableHeight * ratio, PdfEditorLayout.maxPageWidth)
         SideEffect { if (!freezeWidth && fittedWidth > 0.dp) restingWidth = fittedWidth }
         val width = if (freezeWidth && restingWidth != Dp.Unspecified) minOf(maxWidth, restingWidth) else fittedWidth
         if (width <= 0.dp) return@BoxWithConstraints
+        val height = width / ratio
+        val viewportHeight = maxOf(availableHeight, height)
+        val viewport = with(density) {
+            PdfEditorViewport(
+                Size(maxWidth.roundToPx().toFloat(), viewportHeight.roundToPx().toFloat()),
+                Size(width.roundToPx().toFloat(), height.roundToPx().toFloat()),
+                centerVertically
+            )
+        }
+        val latestViewport by rememberUpdatedState(viewport)
         Column(
-            Modifier.verticalScroll(scroll, enabled = editing),
+            Modifier.fillMaxWidth().verticalScroll(scroll, enabled = editing),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            PdfPaper(model, width, width / ratio)
+            Box(
+                Modifier.fillMaxWidth().height(viewportHeight).clipToBounds().pinchPdfEditorPage(
+                    gestureKey = zoom,
+                    onPinchStart = editor::cancelGesture,
+                    onTransform = { centroid, pan, scale ->
+                        zoom.value = latestViewport.transform(zoom.value, centroid, pan, scale)
+                    }
+                ),
+                contentAlignment = AbsoluteAlignment.TopLeft
+            ) {
+                Box(Modifier.size(width, height).graphicsLayer {
+                    val view = zoom.value
+                    val origin = viewport.origin(view)
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    scaleX = view.scale
+                    scaleY = view.scale
+                    translationX = origin.x
+                    translationY = origin.y
+                }) {
+                    PdfPaper(model, width, height)
+                }
+            }
             if (showNavigator) PdfEditorPageCounter(editor.pageIndex, editor.draft.pages.size, editor::goTo)
         }
     }

@@ -314,6 +314,7 @@ internal object PdfEditorLayout {
     val navigatorHeight = 52.dp
     val handle = 10.dp
     val maxPageWidth = 520.dp
+    const val maxZoom = 4f
     val selectionBorder = 2.dp
     val resizeTouchTarget = 48.dp
     val resizeKnob = 16.dp

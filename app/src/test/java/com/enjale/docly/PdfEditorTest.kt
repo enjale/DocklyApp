@@ -1,5 +1,7 @@
 package com.enjale.docly
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import com.enjale.docly.engine.pdf.PdfFrame
 import com.enjale.docly.engine.pdf.PdfDraft
 import com.enjale.docly.engine.pdf.PdfDraftPage
@@ -12,6 +14,8 @@ import com.enjale.docly.engine.pdf.PdfShape
 import com.enjale.docly.engine.pdf.appendDraftLinks
 import com.enjale.docly.engine.pdf.pdfWebUrl
 import com.enjale.docly.ui.pdf.PdfEditorState
+import com.enjale.docly.ui.pdf.PdfEditorViewport
+import com.enjale.docly.ui.pdf.PdfEditorZoom
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
@@ -50,6 +54,60 @@ class PdfEditorTest {
         assertEquals(before, editor.draft)
         editor.redo()
         assertEquals(moved, editor.draft)
+    }
+
+    @Test
+    fun takingOverAnObjectDragForAPinchDiscardsItsPreview() {
+        val editor = PdfEditorState()
+        editor.insertShape(PdfElement.Shape(0L, PdfShape.Rectangle, PdfInk.Blue))
+        val before = editor.draft
+        val id = editor.selected!!.id
+        editor.beginGesture(id)
+        editor.move(id, 0.1f, 0.1f)
+        editor.cancelGesture()
+        editor.endGesture()
+
+        assertFalse(editor.isManipulating)
+        assertNull(editor.previewFrame(id))
+        assertSame(before, editor.draft)
+        editor.undo()
+        assertTrue(editor.page.elements.isEmpty())
+    }
+
+    @Test
+    fun pinchingKeepsTheSamePagePointUnderTheFingersInBothOrientations() {
+        for (orientation in PdfPageOrientation.entries) {
+            for (window in listOf(Size(320f, 480f), Size(480f, 320f))) {
+                val width = minOf(window.width, window.height * orientation.aspectRatio)
+                val page = Size(width, width / orientation.aspectRatio)
+                val viewport = PdfEditorViewport(window, page, centerVertically = window.width > window.height)
+                val initial = PdfEditorZoom()
+                val pagePoint = Offset(page.width / 2, page.height / 2)
+                val centroid = viewport.origin(initial) + pagePoint
+                val pan = Offset(10f, -10f)
+                val zoomed = viewport.transform(initial, centroid, pan, 4f)
+
+                assertEquals(4f, zoomed.scale, 0f)
+                val movedPoint = viewport.origin(zoomed) + pagePoint * zoomed.scale
+                assertEquals(centroid.x + pan.x, movedPoint.x, 0.001f)
+                assertEquals(centroid.y + pan.y, movedPoint.y, 0.001f)
+            }
+        }
+    }
+
+    @Test
+    fun zoomClampsPanToPageEdgesAndReturnsToTheFittedPosition() {
+        val viewport = PdfEditorViewport(Size(400f, 500f), Size(300f, 420f), centerVertically = true)
+        val initial = PdfEditorZoom()
+        val center = Offset(200f, 250f)
+        val zoomed = viewport.transform(initial, center, Offset.Zero, 20f)
+        assertEquals(4f, zoomed.scale, 0f)
+
+        val atEdge = viewport.transform(zoomed, center, Offset(-5000f, 5000f), 1f)
+        assertEquals(Offset(-800f, 0f), viewport.origin(atEdge))
+        val fitted = viewport.transform(atEdge, center, Offset.Zero, 0.01f)
+        assertEquals(initial, fitted)
+        assertEquals(Offset(50f, 40f), viewport.origin(fitted))
     }
 
     @Test

@@ -81,6 +81,9 @@ internal fun PdfEditorScreen(
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val documentName = editor.documentName ?: defaultName
+    val pageZoom = rememberSaveable(editor.pageIndex, editor.page.orientation, stateSaver = PdfEditorZoom.Saver) {
+        mutableStateOf(PdfEditorZoom())
+    }
     var editingName by rememberSaveable { mutableStateOf(false) }
     var nameInput by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     var confirmClose by remember { mutableStateOf(false) }
@@ -260,7 +263,7 @@ internal fun PdfEditorScreen(
             val pageInsets = if (wide) Modifier else Modifier.padding(
                 start = PdfEditorLayout.pageSideInset, end = PdfEditorLayout.pageSideInset, top = PdfEditorLayout.pageTopInset
             )
-            PdfEditorPage(model, modifier.then(pageInsets).then(pageLayer),
+            PdfEditorPage(model, pageZoom, modifier.then(pageInsets).then(pageLayer),
                 showNavigator = selected !is PdfElement.Image || editor.draft.pages.size > 1)
         }) {
             Box(Modifier.fillMaxWidth().onSizeChanged { inspectorHeight = it.height }) {

@@ -283,6 +283,10 @@ internal class PdfEditorState {
     // Read from a graphics layer during a drag so pointer updates never publish a new draft.
     fun previewFrame(id: Long): PdfFrame? = gesture?.takeIf { it.id == id }?.frame
 
+    fun cancelGesture() {
+        gesture = null
+    }
+
     fun endGesture() {
         val finished = gesture ?: return
         gesture = null
