@@ -9,8 +9,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.*
@@ -74,6 +76,7 @@ internal fun PdfEditorScreen(
     onPreview: () -> Unit
 ) {
     val editor = model.editor
+    val wide = LocalDocklyWideLayout.current
     val pageLayer = if (LocalDocklyColors.current.isGlass) Modifier.graphicsLayer() else Modifier
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -90,7 +93,7 @@ internal fun PdfEditorScreen(
     var shapeColor by remember { mutableStateOf<ShapeColorRequest?>(null) }
     var inspectorHeight by remember { mutableIntStateOf(0) }
     val colorOpen = panel is EditorPanel.TextColor
-    val canClearInspector = LocalConfiguration.current.screenHeightDp.dp >= PdfColorPickerStyle.minHeightForInspectorClearance &&
+    val canClearInspector = !wide && LocalConfiguration.current.screenHeightDp.dp >= PdfColorPickerStyle.minHeightForInspectorClearance &&
         !WindowInsets.isImeVisible
     val colorClearance = if (colorOpen && canClearInspector) {
         with(LocalDensity.current) { inspectorHeight.toDp() }
@@ -162,7 +165,7 @@ internal fun PdfEditorScreen(
         onDismiss = close, editorChrome = true, modal = sheet.isMounted,
         overlay = {
             PdfEditorSheetOverlay(state = sheet, onDismiss = dismissPanel, floating = colorOpen,
-                bottomClearance = colorClearance, backgrounded = shapeColorSheet.isMounted) {
+                bottomClearance = colorClearance, backgrounded = shapeColorSheet.isMounted, sidePanel = wide && !colorOpen) {
                 when (val current = panel) {
                     is EditorPanel.Shape -> PdfShapeSheet(initial = current.initial, onDismiss = dismissPanel,
                         activeColor = shapeColor?.target, onOpenColor = { request ->
@@ -244,67 +247,56 @@ internal fun PdfEditorScreen(
             }
         }
 
-        PdfCommandRail(selected = activeTool, slots = 5, sheetVisible = sheet.isMounted) {
-            EditorTopTool(DockSymbol.EditorText, R.string.pdf_editor_text, Modifier.weight(1f),
-                active = activeTool == 0) {
-                editor.addTextBlock()
-            }
-            EditorTopTool(DockSymbol.EditorImage, R.string.pdf_editor_image, Modifier.weight(1f),
-                active = activeTool == 1, enabled = editor.canAddImage) {
-                onPickImage(null)
-            }
-            EditorTopTool(DockSymbol.EditorShape, R.string.pdf_editor_shape, Modifier.weight(1f),
-                active = activeTool == 2) {
-                showPanel(EditorPanel.Shape(null))
-            }
-            EditorTopTool(DockSymbol.EditorLink, R.string.pdf_editor_link, Modifier.weight(1f),
-                active = activeTool == 3) {
+        val commands = listOf(
+            PdfEditorCommand(DockSymbol.EditorText, R.string.pdf_editor_text, onClick = editor::addTextBlock),
+            PdfEditorCommand(DockSymbol.EditorImage, R.string.pdf_editor_image, enabled = editor.canAddImage) { onPickImage(null) },
+            PdfEditorCommand(DockSymbol.EditorShape, R.string.pdf_editor_shape) { showPanel(EditorPanel.Shape(null)) },
+            PdfEditorCommand(DockSymbol.EditorLink, R.string.pdf_editor_link) {
                 showPanel(EditorPanel.Link((selected as? PdfElement.Text)?.takeIf { it.linkUrl != null }))
-            }
-            EditorTopTool(DockSymbol.EditorPage, R.string.pdf_editor_page, Modifier.weight(1f),
-                active = activeTool == 4) { showPanel(EditorPanel.Pages) }
-        }
-
-        PdfEditorPage(
-            model,
-            Modifier.weight(1f).fillMaxWidth().padding(
-                start = PdfEditorLayout.pageSideInset, end = PdfEditorLayout.pageSideInset, top = PdfEditorLayout.pageTopInset
-            ).then(pageLayer),
-            showNavigator = selected !is PdfElement.Image || editor.draft.pages.size > 1
+            },
+            PdfEditorCommand(DockSymbol.EditorPage, R.string.pdf_editor_page) { showPanel(EditorPanel.Pages) }
         )
-        Box(Modifier.fillMaxWidth().onSizeChanged { inspectorHeight = it.height }) {
-            when (selected) {
-                is PdfElement.Text -> PdfTextToolbar(
-                    selected.style,
-                    onOpenColor = { openTextColor(selected.style) { editor.putText(selected.copy(style = it)) } },
-                    onChange = { editor.putText(selected.copy(style = it)) },
-                    onFinishTyping = if (editor.editingTextId == selected.id) editor::finishText else null,
-                    objectActions = {
-                        PdfTextObjectMenu(isLink = selected.linkUrl != null,
-                            onEdit = {
-                                showPanel(if (selected.linkUrl == null) EditorPanel.Text(selected) else EditorPanel.Link(selected))
-                            },
-                            onRemove = { editor.deleteElement(selected.id) }
-                        )
-                    }
-                )
-                is PdfElement.Image -> PdfImageInspector(model, selected, onReplace = { onPickImage(selected.id) })
-                is PdfElement.Shape -> PdfInspector {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { editor.select(null) }) { Text(stringResource(R.string.pdf_tools_close_preview)) }
-                        TextButton(onClick = { showPanel(EditorPanel.Shape(selected)) }) { Text(stringResource(R.string.pdf_editor_edit_shape)) }
-                        IconButton(onClick = { editor.deleteElement(selected.id) }) {
-                            Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.pdf_tools_remove_object),
-                                Modifier.size(PdfEditorLayout.toolIcon), tint = MaterialTheme.colorScheme.error)
+        PdfEditorContent(commands, activeTool, sheet.isMounted, page = { modifier ->
+            val pageInsets = if (wide) Modifier else Modifier.padding(
+                start = PdfEditorLayout.pageSideInset, end = PdfEditorLayout.pageSideInset, top = PdfEditorLayout.pageTopInset
+            )
+            PdfEditorPage(model, modifier.then(pageInsets).then(pageLayer),
+                showNavigator = selected !is PdfElement.Image || editor.draft.pages.size > 1)
+        }) {
+            Box(Modifier.fillMaxWidth().onSizeChanged { inspectorHeight = it.height }) {
+                when (selected) {
+                    is PdfElement.Text -> PdfTextToolbar(
+                        selected.style,
+                        onOpenColor = { openTextColor(selected.style) { editor.putText(selected.copy(style = it)) } },
+                        onChange = { editor.putText(selected.copy(style = it)) },
+                        onFinishTyping = if (editor.editingTextId == selected.id) editor::finishText else null,
+                        objectActions = {
+                            PdfTextObjectMenu(isLink = selected.linkUrl != null,
+                                onEdit = {
+                                    showPanel(if (selected.linkUrl == null) EditorPanel.Text(selected) else EditorPanel.Link(selected))
+                                },
+                                onRemove = { editor.deleteElement(selected.id) }
+                            )
+                        }
+                    )
+                    is PdfElement.Image -> PdfImageInspector(model, selected, onReplace = { onPickImage(selected.id) })
+                    is PdfElement.Shape -> PdfInspector {
+                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            itemVerticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { editor.select(null) }) { Text(stringResource(R.string.pdf_tools_close_preview)) }
+                            TextButton(onClick = { showPanel(EditorPanel.Shape(selected)) }) { Text(stringResource(R.string.pdf_editor_edit_shape)) }
+                            IconButton(onClick = { editor.deleteElement(selected.id) }) {
+                                Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.pdf_tools_remove_object),
+                                    Modifier.size(PdfEditorLayout.toolIcon), tint = MaterialTheme.colorScheme.error)
+                            }
                         }
                     }
+                    null -> PdfTextToolbar(
+                        editor.defaultTextStyle,
+                        onOpenColor = { openTextColor(editor.defaultTextStyle) { editor.defaultTextStyle = it } },
+                        onChange = { editor.defaultTextStyle = it }
+                    )
                 }
-                null -> PdfTextToolbar(
-                    editor.defaultTextStyle,
-                    onOpenColor = { openTextColor(editor.defaultTextStyle) { editor.defaultTextStyle = it } },
-                    onChange = { editor.defaultTextStyle = it }
-                )
             }
         }
     }
@@ -332,10 +324,11 @@ private fun PdfHeaderButton(
 }
 
 @Composable
-private fun EditorTopTool(
-    icon: DockSymbol, label: Int, modifier: Modifier, active: Boolean = false, enabled: Boolean = true, onClick: () -> Unit
+internal fun EditorTopTool(
+    icon: DockSymbol, label: Int, modifier: Modifier, active: Boolean = false, enabled: Boolean = true,
+    sideRail: Boolean = false, onClick: () -> Unit
 ) {
-    EditorControlTile(label, modifier, active, enabled, panel = false, destructive = false, onClick = onClick) { tint ->
+    EditorControlTile(label, modifier, active, enabled, panel = false, destructive = false, sideRail = sideRail, onClick = onClick) { tint ->
         DockOutline(icon, Modifier.size(PdfEditorLayout.toolIcon)) { tint }
     }
 }
@@ -354,7 +347,7 @@ internal fun EditorTool(
 @Composable
 private fun EditorControlTile(
     label: Int, modifier: Modifier, active: Boolean, enabled: Boolean, panel: Boolean, destructive: Boolean,
-    onClick: () -> Unit, icon: @Composable (Color) -> Unit
+    sideRail: Boolean = false, onClick: () -> Unit, icon: @Composable (Color) -> Unit
 ) {
     val colors = LocalDocklyColors.current
     val light = LocalAppearanceMode.current == AppearanceMode.Light
@@ -382,9 +375,17 @@ private fun EditorControlTile(
         }
         Modifier.clip(tileShape).background(background)
             .then(if (colors.isGlass) Modifier.pdfGlassControl(tileShape) else Modifier)
+    } else if (sideRail && active) {
+        if (colors.isGlass) Modifier.pdfGlassControl(CircleShape, selected = true)
+        else Modifier.background(colors.dockSelected, CircleShape)
     } else Modifier
+    val minHeight = when {
+        sideRail -> DocklyWideLayout.editorToolHeight
+        panel -> PdfEditorLayout.panelTileHeight
+        else -> PdfEditorLayout.topToolHeight
+    }
     Column(
-        modifier.heightIn(min = if (panel) PdfEditorLayout.panelTileHeight else PdfEditorLayout.topToolHeight)
+        modifier.heightIn(min = minHeight)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled,
                 role = Role.Button, onClick = onClick)
             .graphicsLayer {
@@ -392,7 +393,7 @@ private fun EditorControlTile(
                 scaleY = scale
             }
             .then(tileSurface)
-            .padding(horizontal = DocklySpacing.xs, vertical = DocklySpacing.sm),
+            .padding(horizontal = DocklySpacing.xs, vertical = if (sideRail) DocklySpacing.xs else DocklySpacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -434,21 +435,22 @@ internal fun PdfWorkspace(
 @Composable
 internal fun PdfInspector(content: @Composable ColumnScope.() -> Unit) {
     val colors = LocalDocklyColors.current
+    val wide = LocalDocklyWideLayout.current
     val shape = if (colors.isGlass) RoundedCornerShape(PdfEditorLayout.glassPanelCorner)
+        else if (wide) RoundedCornerShape(PdfEditorLayout.panelOuterCorner)
         else RoundedCornerShape(topStart = PdfEditorLayout.panelOuterCorner, topEnd = PdfEditorLayout.panelOuterCorner)
     val surface = when {
-        colors.isGlass -> Modifier.padding(
-            start = PdfEditorLayout.glassPanelInset,
-            end = PdfEditorLayout.glassPanelInset,
-            bottom = DocklySpacing.sm
-        ).pdfGlassPanel(shape)
+        colors.isGlass -> (if (wide) Modifier else Modifier.padding(
+            start = PdfEditorLayout.glassPanelInset, end = PdfEditorLayout.glassPanelInset, bottom = DocklySpacing.sm
+        )).pdfGlassPanel(shape)
         LocalAppearanceMode.current == AppearanceMode.Light -> Modifier.clip(shape)
             .background(Brush.verticalGradient(listOf(PdfEditorLayout.inspectorLightTop, PdfEditorLayout.inspectorLightBottom)))
             .border(PdfEditorLayout.selectionBorder / 2, PdfEditorLayout.inspectorLightTop, shape)
         else -> Modifier.dialogSurface(colors, shape)
     }
     Column(
-        Modifier.fillMaxWidth().then(surface)
+        Modifier.fillMaxWidth().then(if (wide) Modifier.fillMaxHeight() else Modifier).then(surface)
+            .then(if (wide) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .padding(horizontal = DocklySpacing.md, vertical = DocklySpacing.sm),
         content = content
     )

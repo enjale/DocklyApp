@@ -29,6 +29,7 @@ import com.enjale.docly.ui.design.DocklySpacing
 import com.enjale.docly.ui.design.AppearanceMode
 import com.enjale.docly.ui.design.pdfGlassControl
 import com.enjale.docly.ui.design.LocalAppearanceMode
+import com.enjale.docly.ui.design.LocalDocklyWideLayout
 import com.enjale.docly.ui.design.LocalDocklyColors
 import com.enjale.docly.ui.design.PdfEditorLayout
 
@@ -41,6 +42,7 @@ internal fun PdfTextToolbar(
     objectActions: (@Composable () -> Unit)? = null
 ) {
     val colors = LocalDocklyColors.current
+    val wide = LocalDocklyWideLayout.current
     var fontMenu by remember { mutableStateOf(false) }
     fun change(newStyle: PdfTextStyle) = onChange(newStyle)
     val light = LocalAppearanceMode.current == AppearanceMode.Light
@@ -50,6 +52,16 @@ internal fun PdfTextToolbar(
     val pillSurface = if (colors.isGlass) Modifier.pdfGlassControl(CircleShape)
         else Modifier.clip(pill).background(controlBackground).border(PdfEditorLayout.selectionBorder / 2, controlBorder, pill)
     val pillModifier = Modifier.heightIn(min = PdfEditorLayout.panelControlHeight).then(pillSurface)
+    val objectControl: @Composable () -> Unit = {
+        if (onFinishTyping != null) {
+            IconButton(onClick = onFinishTyping,
+                modifier = if (colors.isGlass) Modifier.pdfGlassControl(CircleShape, selected = true) else Modifier) {
+                Icon(Icons.Outlined.Check, stringResource(R.string.pdf_editor_done_typing), Modifier.size(PdfEditorLayout.toolIcon))
+            }
+        } else {
+            objectActions?.invoke()
+        }
+    }
 
     PdfInspector {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -78,18 +90,9 @@ internal fun PdfTextToolbar(
                     Icon(Icons.Outlined.Add, stringResource(R.string.pdf_editor_larger))
                 }
             }
-            if (onFinishTyping != null) {
-                IconButton(onClick = onFinishTyping,
-                    modifier = if (colors.isGlass) Modifier.pdfGlassControl(CircleShape, selected = true) else Modifier) {
-                    Icon(Icons.Outlined.Check, stringResource(R.string.pdf_editor_done_typing),
-                        Modifier.size(PdfEditorLayout.toolIcon))
-                }
-            } else {
-                objectActions?.invoke()
-            }
+            if (!wide) objectControl()
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        PdfFormatRow(wide, Arrangement.SpaceBetween) {
             FormatButton(Icons.Outlined.FormatBold, R.string.pdf_tools_bold, style.bold) { change(style.copy(bold = it)) }
             FormatButton(Icons.Outlined.FormatItalic, R.string.pdf_tools_italic, style.italic) { change(style.copy(italic = it)) }
             FormatButton(Icons.Outlined.FormatUnderlined, R.string.pdf_editor_underline, style.underline) { change(style.copy(underline = it)) }
@@ -105,9 +108,9 @@ internal fun PdfTextToolbar(
                 )
             }
             PdfColorWheelButton(onOpenColor)
+            if (wide) objectControl()
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DocklySpacing.sm)) {
+        PdfFormatRow(wide, Arrangement.spacedBy(DocklySpacing.sm)) {
             val options = listOf(
                 Triple(PdfAlignment.Left, Icons.AutoMirrored.Outlined.FormatAlignLeft, R.string.pdf_editor_align_left),
                 Triple(PdfAlignment.Center, Icons.Outlined.FormatAlignCenter, R.string.pdf_editor_align_center),
@@ -128,6 +131,18 @@ internal fun PdfTextToolbar(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PdfFormatRow(wide: Boolean, arrangement: Arrangement.Horizontal, content: @Composable () -> Unit) {
+    if (wide) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = arrangement, itemVerticalAlignment = Alignment.CenterVertically) {
+            content()
+        }
+    } else {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = arrangement) { content() }
     }
 }
 

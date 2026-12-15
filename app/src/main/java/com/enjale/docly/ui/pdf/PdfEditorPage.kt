@@ -49,6 +49,7 @@ import com.enjale.docly.engine.pdf.*
 import com.enjale.docly.ui.design.PdfEditorLayout
 import com.enjale.docly.ui.design.AppearanceMode
 import com.enjale.docly.ui.design.LocalAppearanceMode
+import com.enjale.docly.ui.design.LocalDocklyWideLayout
 import com.enjale.docly.ui.design.DocklySpacing
 import com.enjale.docly.ui.design.DocklyMotion
 import kotlinx.coroutines.CancellationException
@@ -63,7 +64,8 @@ internal fun PdfEditorPage(model: PdfToolsViewModel, modifier: Modifier, showNav
     val freezeWidth = editing || editor.isManipulating
     val scroll = rememberScrollState()
     var restingWidth by remember(ratio) { mutableStateOf(Dp.Unspecified) }
-    BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
+    val alignment = if (LocalDocklyWideLayout.current && !editing) Alignment.Center else Alignment.TopCenter
+    BoxWithConstraints(modifier, contentAlignment = alignment) {
         val navigatorSpace = if (showNavigator) PdfEditorLayout.navigatorHeight else 0.dp
         val fittedWidth = minOf(maxWidth, (maxHeight - navigatorSpace).coerceAtLeast(0.dp) * ratio, PdfEditorLayout.maxPageWidth)
         SideEffect { if (!freezeWidth && fittedWidth > 0.dp) restingWidth = fittedWidth }

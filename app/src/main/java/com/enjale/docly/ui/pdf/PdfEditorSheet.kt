@@ -78,6 +78,7 @@ internal fun PdfEditorSheetOverlay(
     floating: Boolean = false,
     bottomClearance: Dp = 0.dp,
     backgrounded: Boolean = false,
+    sidePanel: Boolean = false,
     content: @Composable () -> Unit
 ) {
     if (!state.isMounted) return
@@ -94,7 +95,7 @@ internal fun PdfEditorSheetOverlay(
         light -> PdfEditorLayout.editorSheetScrim
         else -> MaterialTheme.colorScheme.scrim.copy(alpha = 0.38f)
     }
-    val sheetInset = if (glass || floating) Modifier.padding(
+    val sheetInset = if (glass || floating || sidePanel) Modifier.padding(
         start = PdfEditorLayout.glassPanelInset,
         end = PdfEditorLayout.glassPanelInset,
         bottom = DocklySpacing.sm + bottomClearance
@@ -155,8 +156,9 @@ internal fun PdfEditorSheetOverlay(
         Box(Modifier.matchParentSize().then(shade)
             .clickable(interactionSource = null, indication = null, onClickLabel = dismissLabel, onClick = onDismiss))
         Box(
-            Modifier.align(Alignment.BottomCenter).then(sheetInset)
-                .widthIn(max = PdfEditorLayout.sheetMaxWidth).fillMaxWidth().imePadding()
+            Modifier.align(if (sidePanel) Alignment.BottomEnd else Alignment.BottomCenter).then(sheetInset)
+                .widthIn(max = if (sidePanel) DocklyWideLayout.editorSheetWidth else PdfEditorLayout.sheetMaxWidth)
+                .fillMaxWidth().imePadding()
                 .then(if (dockMotion) Modifier.onSizeChanged { if (it.height > 0) measured = true } else Modifier)
                 .graphicsLayer {
                     var hiddenY = size.height
@@ -204,11 +206,12 @@ internal fun PdfEditorSheet(
 ) {
     val light = LocalAppearanceMode.current == AppearanceMode.Light
     val colors = LocalDocklyColors.current
-    val shape = if (colors.isGlass || floating) RoundedCornerShape(PdfEditorLayout.glassPanelCorner)
+    val wide = LocalDocklyWideLayout.current
+    val shape = if (colors.isGlass || floating || wide) RoundedCornerShape(PdfEditorLayout.glassPanelCorner)
         else RoundedCornerShape(topStart = PdfEditorLayout.panelOuterCorner, topEnd = PdfEditorLayout.panelOuterCorner)
     val titleText = stringResource(title)
     val sheetHeight = minOf(PdfEditorLayout.sheetMaxHeight,
-        LocalConfiguration.current.screenHeightDp.dp * heightFraction)
+        LocalConfiguration.current.screenHeightDp.dp * (if (wide) maxOf(heightFraction, DocklyWideLayout.sheetHeightFraction) else heightFraction))
     val pane = Modifier.fillMaxWidth().semantics { paneTitle = titleText }
     val body: @Composable (Modifier) -> Unit = { modifier ->
         Column(

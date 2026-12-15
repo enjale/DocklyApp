@@ -34,6 +34,7 @@ internal enum class PdfTemplate(val label: Int) {
 @Composable
 internal fun PdfStartScreen(gallery: Boolean, onGallery: () -> Unit, onClose: () -> Unit, onStart: (PdfDraft) -> Unit) {
     val colors = LocalDocklyColors.current
+    val wide = LocalDocklyWideLayout.current
     PdfWorkspace(onDismiss = onClose) {
         Row(Modifier.fillMaxWidth().pdfGlassHeader(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) {
@@ -49,13 +50,21 @@ internal fun PdfStartScreen(gallery: Boolean, onGallery: () -> Unit, onClose: ()
             verticalArrangement = Arrangement.spacedBy(DocklySpacing.md)
         ) {
             if (!gallery) {
-                DocklyLogo(Modifier.padding(top = DocklySpacing.md))
+                if (!wide) DocklyLogo(Modifier.padding(top = DocklySpacing.md))
                 Text(stringResource(R.string.pdf_create_subtitle), style = MaterialTheme.typography.titleMedium,
                     color = colors.textSecondary)
                 Spacer(Modifier.height(DocklySpacing.sm))
-                PdfStartCard(Icons.Outlined.Add, R.string.pdf_create_blank, R.string.pdf_create_blank_detail) { onStart(PdfDraft()) }
-                PdfStartCard(Icons.Outlined.Description, R.string.pdf_create_from_template, R.string.pdf_create_template_detail) {
-                    onGallery()
+                if (wide) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DocklySpacing.md)) {
+                        PdfStartCard(Icons.Outlined.Add, R.string.pdf_create_blank, R.string.pdf_create_blank_detail,
+                            Modifier.weight(1f)) { onStart(PdfDraft()) }
+                        PdfStartCard(Icons.Outlined.Description, R.string.pdf_create_from_template, R.string.pdf_create_template_detail,
+                            Modifier.weight(1f), onClick = onGallery)
+                    }
+                } else {
+                    PdfStartCard(Icons.Outlined.Add, R.string.pdf_create_blank, R.string.pdf_create_blank_detail) { onStart(PdfDraft()) }
+                    PdfStartCard(Icons.Outlined.Description, R.string.pdf_create_from_template, R.string.pdf_create_template_detail,
+                        onClick = onGallery)
                 }
                 Row(
                     Modifier.fillMaxWidth().padding(top = DocklySpacing.md),
@@ -67,14 +76,10 @@ internal fun PdfStartScreen(gallery: Boolean, onGallery: () -> Unit, onClose: ()
                         modifier = if (colors.isGlass) Modifier.pdfGlassControl(CircleShape) else Modifier
                     ) { Text(stringResource(R.string.pdf_templates_all)) }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DocklySpacing.sm)) {
-                    PdfTemplate.entries.forEach { TemplateCard(it, Modifier.weight(1f), onStart) }
-                }
+                TemplateRow(PdfTemplate.entries, wide, onStart)
             } else {
-                PdfTemplate.entries.chunked(2).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(DocklySpacing.md)) {
-                        row.forEach { TemplateCard(it, Modifier.weight(1f), onStart) }
-                    }
+                PdfTemplate.entries.chunked(if (wide) 4 else 2).forEach { row ->
+                    TemplateRow(row, wide, onStart)
                 }
             }
         }
@@ -82,7 +87,20 @@ internal fun PdfStartScreen(gallery: Boolean, onGallery: () -> Unit, onClose: ()
 }
 
 @Composable
-private fun PdfStartCard(symbol: ImageVector, title: Int, description: Int, onClick: () -> Unit) {
+private fun TemplateRow(templates: List<PdfTemplate>, wide: Boolean, onStart: (PdfDraft) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DocklySpacing.sm)) {
+        templates.forEach { template ->
+            val modifier = if (wide) Modifier.weight(1f, fill = false).widthIn(max = DocklyWideLayout.templateWidth)
+                else Modifier.weight(1f)
+            TemplateCard(template, modifier, onStart)
+        }
+    }
+}
+
+@Composable
+private fun PdfStartCard(
+    symbol: ImageVector, title: Int, description: Int, modifier: Modifier = Modifier, onClick: () -> Unit
+) {
     val colors = LocalDocklyColors.current
     val cardShape = RoundedCornerShape(if (colors.isGlass) PdfEditorLayout.glassPanelCorner else DocklyShapes.tool)
     val cardSurface = if (colors.isGlass) Modifier.pdfGlassShadow(cardShape).pdfGlassControl(cardShape)
@@ -90,7 +108,7 @@ private fun PdfStartCard(symbol: ImageVector, title: Int, description: Int, onCl
     val badge = if (colors.isGlass) Modifier.size(PdfEditorLayout.glassStartIcon).pdfGlassControl(CircleShape, selected = true)
         else Modifier.size(PdfEditorLayout.startIconTile)
     Row(
-        Modifier.fillMaxWidth().then(cardSurface)
+        modifier.fillMaxWidth().then(cardSurface)
             .clickable(role = Role.Button, onClick = onClick).padding(DocklySpacing.lg),
         horizontalArrangement = Arrangement.spacedBy(DocklySpacing.default),
         verticalAlignment = Alignment.CenterVertically
