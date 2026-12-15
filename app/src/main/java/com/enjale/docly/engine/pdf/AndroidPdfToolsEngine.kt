@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.media.ExifInterface
@@ -67,28 +66,13 @@ internal class AndroidPdfToolsEngine(context: Context) : PdfToolsEngine {
                 val scale = minOf(2f, maxEdge.toFloat() / maxOf(page.width, page.height))
                 val width = ceil(page.width.toDouble() * scale).toInt().coerceAtLeast(1)
                 val height = ceil(page.height.toDouble() * scale).toInt().coerceAtLeast(1)
-                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                try {
-                    bitmap.eraseColor(Color.WHITE)
-                    val matrix = Matrix().apply { setScale(scale, scale) }
-                    page.render(bitmap, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    bitmap
-                } catch (failure: Throwable) {
-                    bitmap.recycle()
-                    throw failure
-                }
+                val matrix = Matrix().apply { setScale(scale, scale) }
+                page.renderBitmap(width, height, matrix)
             }
         }
 
-    private fun openPreview(export: PdfExport): PdfRenderer {
-        val descriptor = ParcelFileDescriptor.open(export.file, ParcelFileDescriptor.MODE_READ_ONLY)
-        return try {
-            PdfRenderer(descriptor)
-        } catch (failure: Throwable) {
-            runCatching { descriptor.close() }
-            throw failure
-        }
-    }
+    private fun openPreview(export: PdfExport): PdfRenderer =
+        openPdfRenderer(ParcelFileDescriptor.open(export.file, ParcelFileDescriptor.MODE_READ_ONLY))
 
     override fun editorImage(uri: Uri): Bitmap = readImage(uri, 512)
 
