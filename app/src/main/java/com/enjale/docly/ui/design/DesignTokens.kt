@@ -412,6 +412,15 @@ internal object PdfPreviewLayout {
     const val zoomStep = 0.5f
 }
 
+internal object PdfSaveNameStyle {
+    val lightOutline = Color(0xFF7587A6)
+    val darkOutline = Color(0xFF64758E)
+    val glassOutline = Color(0xA6D9EAFF)
+    val outlineWidth = 1.dp
+    val activeOutlineWidth = 2.dp
+    val nameSize = 18.sp
+}
+
 internal object PdfLandscapePreviewStyle {
     val darkColors = DocklyPalette.dark.copy(
         background = Color(0xFF0B0E18),

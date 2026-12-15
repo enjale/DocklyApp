@@ -14,13 +14,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,9 +35,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -191,17 +191,11 @@ internal fun PdfSaveLocationScreen(
                     return@LazyColumn
                 }
                 item {
-                    OutlinedTextField(
-                        value = name, onValueChange = { name = it }, enabled = !saving,
-                        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(DocklyShapes.document),
-                        label = { Text(stringResource(R.string.pdf_save_file_name)) },
-                        singleLine = true, isError = baseName == null,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() })
-                    )
+                    PdfSaveNameField(name, { name = it }, enabled = !saving, isError = baseName == null,
+                        onDone = { focus.clearFocus() })
                 }
                 if (contents != null && contents.volumes.size > 1) item {
-                    SaveVolumeMenu(contents.volumes, enabled = !saving, onSelect = ::openFolder)
+                    SaveVolumeMenu(contents.volumes, contents.current?.path, enabled = !saving, onSelect = ::openFolder)
                 }
                 item {
                     Text(
@@ -286,20 +280,33 @@ private fun StoragePermissionNotice(denied: Boolean, unavailable: Boolean, onReq
 @Composable
 private fun SaveVolumeMenu(
     volumes: List<PdfSaveFolder>,
+    currentPath: String?,
     enabled: Boolean,
     onSelect: (PdfSaveFolder) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val activeVolume = volumes.filter { volume ->
+        currentPath == volume.path || currentPath?.startsWith("${volume.path}/") == true
+    }.maxByOrNull { it.path.length }
     Box {
         OutlinedButton(onClick = { expanded = true }, enabled = enabled) {
             Text(stringResource(R.string.pdf_save_storage_locations))
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        PdfPopupMenu(expanded = expanded, onDismiss = { expanded = false }) {
             volumes.forEach { volume ->
-                DropdownMenuItem(text = { Text(volume.name) }, onClick = {
-                    expanded = false
-                    onSelect(volume)
-                })
+                val active = volume == activeVolume
+                DropdownMenuItem(
+                    text = { Text(volume.name) },
+                    onClick = {
+                        expanded = false
+                        onSelect(volume)
+                    },
+                    leadingIcon = { Icon(Icons.Outlined.Storage, contentDescription = null) },
+                    trailingIcon = if (active) {
+                        { Icon(Icons.Outlined.Check, contentDescription = null, tint = LocalDocklyColors.current.primary) }
+                    } else null,
+                    modifier = Modifier.semantics { selected = active }
+                )
             }
         }
     }

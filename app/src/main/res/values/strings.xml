@@ -87,6 +87,7 @@
     <string name="pdf_tools_saving">Saving file…</string>
     <string name="pdf_tools_save_as">Save as</string>
     <string name="pdf_save_file_name">File name</string>
+    <string name="pdf_save_name_required">Enter a valid file name.</string>
     <string name="pdf_save_device_folders">Device folders</string>
     <string name="pdf_save_access_title">Storage access</string>
     <string name="pdf_save_access_needed">Allow Dockly to access your files to browse folders and save your PDF.</string>

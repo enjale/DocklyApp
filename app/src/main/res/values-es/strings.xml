@@ -66,6 +66,7 @@
     <string name="pdf_preview_rotate">Girar</string>
     <string name="pdf_tools_save_as">Guardar como</string>
     <string name="pdf_save_file_name">Nombre del archivo</string>
+    <string name="pdf_save_name_required">Escribe un nombre de archivo válido.</string>
     <string name="pdf_save_device_folders">Carpetas del dispositivo</string>
     <string name="pdf_save_access_title">Acceso al almacenamiento</string>
     <string name="pdf_save_access_needed">Permite que Dockly acceda a tus archivos para ver tus carpetas y guardar el PDF.</string>
