@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.enjale.docly.R
 import com.enjale.docly.engine.office.officeMimeTypes
-import com.enjale.docly.engine.pdf.PDF_MIME_TYPE
 import com.enjale.docly.engine.pdf.PdfToolRequest
 import com.enjale.docly.ui.design.DocklyShapes
 import com.enjale.docly.ui.pdf.PdfToolsViewModel.State
@@ -45,7 +44,6 @@ private class LocalDocumentContract<I, O>(
 }
 
 private val openDocument = LocalDocumentContract(ActivityResultContracts.OpenDocument())
-private val createPdf = LocalDocumentContract(ActivityResultContracts.CreateDocument(PDF_MIME_TYPE))
 
 @Composable
 internal fun PdfToolActions(
@@ -70,7 +68,6 @@ internal fun PdfToolActions(
     val officePicker = rememberLauncherForActivityResult(openDocument) { uri ->
         if (uri != null) model.prepare(PdfToolRequest.ConvertOffice(uri))
     }
-    val savePdf = rememberLauncherForActivityResult(createPdf, model::onDestination)
 
     if (officeNotice) {
         AlertDialog(
@@ -99,6 +96,7 @@ internal fun PdfToolActions(
         is State.Ready -> state.export
         is State.ChoosingDestination -> state.export
         is State.Saving -> state.export
+        is State.Saved -> state.export
         else -> null
     }
     val hideTabs = viewerOpen || route != PdfCreationRoute.Tools || export != null
@@ -109,24 +107,31 @@ internal fun PdfToolActions(
         content({ route = PdfCreationRoute.Start }, { officeNotice = true })
     }
     if (export != null) {
-        PdfExportPreview(
-            model = model,
-            export = export,
-            editable = route.isEditor,
-            saveFailed = (state as? State.Ready)?.saveFailed == true,
-            canSave = state is State.Ready,
-            onClose = model::dismiss,
-            onSave = {
-                model.startSave()?.let {
-                    try {
-                        savePdf.launch(it.suggestedName)
-                    } catch (_: ActivityNotFoundException) {
-                        model.onDestination(null)
-                        pickerUnavailable = true
-                    }
+        val previewUi = rememberSaveableStateHolder()
+        if (state is State.ChoosingDestination || state is State.Saving || state is State.Saved) {
+            PdfSaveLocationScreen(
+                model = model,
+                export = export,
+                saving = state is State.Saving,
+                saved = state is State.Saved,
+                saveFailed = (state as? State.ChoosingDestination)?.saveFailed == true,
+                onFinish = {
+                    route = PdfCreationRoute.Tools
+                    model.editor.reset()
+                    model.dismiss()
                 }
+            )
+        } else {
+            previewUi.SaveableStateProvider(export.file.absolutePath) {
+                PdfExportPreview(
+                    model = model,
+                    export = export,
+                    editable = route.isEditor,
+                    onClose = model::dismiss,
+                    onSave = model::chooseDestination
+                )
             }
-        )
+        }
     } else if (route.isEditor) {
         val defaultName = stringResource(R.string.pdf_editor_untitled_pdf)
         PdfEditorScreen(
@@ -174,29 +179,24 @@ internal fun PdfToolActions(
             text = { CircularProgressIndicator() },
             confirmButton = {}
         )
-        State.Saved -> PdfToolMessage(R.string.pdf_tools_saved, R.string.pdf_tools_saved_detail) {
-            route = PdfCreationRoute.Tools
-            model.editor.reset()
-            model.dismiss()
-        }
         is State.Failed -> PdfToolMessage(R.string.pdf_tools_error, state.message, model::dismiss)
         else -> Unit
     }
     if (pickerUnavailable) {
-        PdfToolMessage(R.string.pdf_tools_error, R.string.pdf_tools_picker_unavailable) {
+        PdfToolMessage(R.string.pdf_tools_error, R.string.pdf_tools_picker_unavailable, onDismiss = {
             pickerUnavailable = false
-        }
+        })
     }
 }
 
 @Composable
-private fun PdfToolMessage(title: Int, message: Int, onDismiss: () -> Unit) {
+internal fun PdfToolMessage(title: Int, message: Int, onDismiss: () -> Unit, onConfirm: () -> Unit = onDismiss) {
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(DocklyShapes.dialog),
         title = { Text(stringResource(title)) },
         text = { Text(stringResource(message)) },
-        confirmButton = { DialogButton(android.R.string.ok, onDismiss) }
+        confirmButton = { DialogButton(android.R.string.ok, onConfirm) }
     )
 }
 

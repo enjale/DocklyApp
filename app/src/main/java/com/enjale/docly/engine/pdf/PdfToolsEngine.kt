@@ -4,10 +4,11 @@ import android.graphics.Bitmap
 import android.net.Uri
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 
 internal interface PdfToolsEngine {
     suspend fun prepare(request: PdfToolRequest): PdfExport
-    suspend fun save(export: PdfExport, destination: Uri)
+    suspend fun save(export: PdfExport, destination: OutputStream)
     fun previewInfo(export: PdfExport): PdfPreviewInfo
     fun preview(export: PdfExport, index: Int, maxEdge: Int): Bitmap
     fun editorImage(uri: Uri): Bitmap
@@ -21,7 +22,6 @@ internal sealed interface PdfToolRequest {
 internal data class PdfExport(
     val file: File,
     val baseName: String,
-    val sources: Set<Uri>,
     val fromOffice: Boolean = false
 ) {
     val suggestedName: String get() = "$baseName.pdf"

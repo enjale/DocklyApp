@@ -7,7 +7,7 @@ Dockly is a native Kotlin Android application for offline document viewing. Keep
 ## Engineering rules
 
 - Keep document engines behind interfaces; UI must not depend on a concrete Office engine.
-- Use Storage Access Framework instead of broad filesystem permissions.
+- Use the Storage Access Framework for document imports. The in-app PDF export browser requests shared storage access only when opened for saving.
 - Never upload, modify, or execute active content from user documents.
 - Do not add a dependency without checking maintenance, Android compatibility, and license.
 - Keep expensive I/O and rendering off the main thread and release native/bitmap resources.

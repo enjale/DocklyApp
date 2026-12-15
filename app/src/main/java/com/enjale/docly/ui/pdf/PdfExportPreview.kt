@@ -39,8 +39,6 @@ internal fun PdfExportPreview(
     model: PdfToolsViewModel,
     export: PdfExport,
     editable: Boolean,
-    saveFailed: Boolean,
-    canSave: Boolean,
     onClose: () -> Unit,
     onSave: () -> Unit
 ) {
@@ -90,7 +88,7 @@ internal fun PdfExportPreview(
         sheet.show()
     }
     fun launchExternal(@StringRes errorMessage: Int, action: suspend () -> Unit) {
-        if (externalBusy || !canSave) return
+        if (externalBusy) return
         externalBusy = true
         externalError = null
         scope.launch {
@@ -159,7 +157,7 @@ internal fun PdfExportPreview(
             }
         }) {
             if (!fullScreen) {
-                val available = canSave && !externalBusy
+                val available = !externalBusy
                 PdfPreviewHeader(
                     backLabel = if (editable) R.string.pdf_tools_back_to_editor else R.string.pdf_tools_close_preview,
                     canClose = available, canSave = available && count > 0, wide = landscape, onClose = dismiss, onSave = onSave
@@ -175,8 +173,7 @@ internal fun PdfExportPreview(
                         Modifier.padding(horizontal = DocklySpacing.lg, vertical = DocklySpacing.xs),
                         color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
                 }
-                val message = externalError ?: R.string.pdf_tools_save_failed.takeIf { saveFailed }
-                message?.let { error ->
+                externalError?.let { error ->
                     Text(stringResource(error), Modifier.padding(horizontal = DocklySpacing.lg, vertical = DocklySpacing.xs),
                         color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }

@@ -16,6 +16,7 @@ import com.enjale.docly.engine.pdf.PdfToolError
 import com.enjale.docly.engine.pdf.PdfToolException
 import com.enjale.docly.engine.pdf.PdfToolRequest
 import com.enjale.docly.engine.pdf.PdfToolsEngine
+import com.enjale.docly.storage.PdfSaveLocations
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -25,16 +26,17 @@ import kotlin.coroutines.EmptyCoroutineContext
 
 internal class PdfToolsViewModel(application: Application) : AndroidViewModel(application) {
     private val engine: PdfToolsEngine = AndroidPdfToolsEngine(application)
+    val saveLocations = PdfSaveLocations(application)
     private val previewDispatcher = Dispatchers.IO.limitedParallelism(2)
     val editor = PdfEditorState()
 
     sealed interface State {
         data object Idle : State
         data object Preparing : State
-        data class Ready(val export: PdfExport, val saveFailed: Boolean = false) : State
-        data class ChoosingDestination(val export: PdfExport) : State
+        data class Ready(val export: PdfExport) : State
+        data class ChoosingDestination(val export: PdfExport, val saveFailed: Boolean = false) : State
         data class Saving(val export: PdfExport) : State
-        data object Saved : State
+        data class Saved(val export: PdfExport) : State
         data class Failed(val message: Int) : State
     }
 
@@ -60,32 +62,36 @@ internal class PdfToolsViewModel(application: Application) : AndroidViewModel(ap
         }
     }
 
-    fun startSave(): PdfExport? {
-        val ready = state as? State.Ready ?: return null
+    fun chooseDestination() {
+        val ready = state as? State.Ready ?: return
         state = State.ChoosingDestination(ready.export)
-        return ready.export
     }
 
-    fun onDestination(uri: Uri?) {
+    fun cancelSave() {
+        val choosing = state as? State.ChoosingDestination ?: return
+        state = State.Ready(choosing.export)
+    }
+
+    fun resumeFolderSelection() {
+        val saved = state as? State.Saved ?: return
+        state = State.ChoosingDestination(saved.export)
+    }
+
+    fun saveInFolder(folder: String, name: String) {
         val pending = state as? State.ChoosingDestination ?: return
         val export = pending.export
-        if (uri == null) {
-            state = State.Ready(export)
-            return
-        }
         state = State.Saving(export)
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) { engine.save(export, uri) }
-                state = State.Saved
+                withContext(Dispatchers.IO) {
+                    saveLocations.writeNewPdf(folder, name) { destination -> engine.save(export, destination) }
+                }
+                state = State.Saved(export)
             } catch (error: CancellationException) {
+                withContext(NonCancellable + Dispatchers.IO) { export.file.delete() }
                 throw error
             } catch (_: Exception) {
-                state = State.Ready(export, saveFailed = true)
-            } finally {
-                if (state !is State.Ready) {
-                    withContext(NonCancellable + Dispatchers.IO) { export.file.delete() }
-                }
+                state = State.ChoosingDestination(export, saveFailed = true)
             }
         }
     }
@@ -93,7 +99,8 @@ internal class PdfToolsViewModel(application: Application) : AndroidViewModel(ap
     fun dismiss() {
         when (val current = state) {
             is State.Ready -> discard(current.export)
-            State.Saved, is State.Failed -> Unit
+            is State.Saved -> discard(current.export)
+            is State.Failed -> Unit
             else -> return
         }
         state = State.Idle
@@ -119,6 +126,7 @@ internal class PdfToolsViewModel(application: Application) : AndroidViewModel(ap
         when (val current = state) {
             is State.Ready -> discard(current.export)
             is State.ChoosingDestination -> discard(current.export)
+            is State.Saved -> discard(current.export)
             else -> Unit
         }
         super.onCleared()

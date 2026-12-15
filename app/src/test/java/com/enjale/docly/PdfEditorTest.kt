@@ -129,7 +129,7 @@ class PdfEditorTest {
         val editor = PdfEditorState()
         editor.renameDocument("  Informe de gestión/2026.PDF  ")
         assertTrue(editor.hasContent)
-        val export = PdfExport(files.newFile("preview.pdf"), requireNotNull(editor.documentName), emptySet())
+        val export = PdfExport(files.newFile("preview.pdf"), requireNotNull(editor.documentName))
         assertEquals("Informe de gestión_2026.pdf", export.suggestedName)
 
         editor.renameDocument(" .pdf ")

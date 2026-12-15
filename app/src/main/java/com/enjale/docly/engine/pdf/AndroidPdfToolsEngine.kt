@@ -10,13 +10,13 @@ import android.graphics.pdf.PdfRenderer
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import android.provider.DocumentsContract
 import com.enjale.docly.engine.office.OfficePdfEngine
 import com.enjale.docly.engine.office.LibreOfficePdfEngine
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
@@ -33,11 +33,11 @@ internal class AndroidPdfToolsEngine(context: Context) : PdfToolsEngine {
                     val images = request.draft.pages.flatMap { it.elements.filterIsInstance<PdfElement.Image>() }
                     val uris = images.map { it.uri }.toSet()
                     writeDraft(file, request.draft, uris)
-                    PdfExport(file, request.baseName, uris)
+                    PdfExport(file, request.baseName)
                 }
                 is PdfToolRequest.ConvertOffice -> {
                     val name = officeEngine.convert(request.source, file)
-                    PdfExport(file, name, setOf(request.source), fromOffice = true)
+                    PdfExport(file, name, fromOffice = true)
                 }
             }
         } catch (failure: Throwable) {
@@ -46,21 +46,14 @@ internal class AndroidPdfToolsEngine(context: Context) : PdfToolsEngine {
         }
     }
 
-    override suspend fun save(export: PdfExport, destination: Uri) {
-        if (export.sources.any { isSameDocument(it, destination) }) {
-            throw IOException("Destination matches a source document")
-        }
+    override suspend fun save(export: PdfExport, destination: OutputStream) {
         export.file.inputStream().use { input ->
-            val output = resolver.openOutputStream(destination, "wt")
-                ?: throw IOException("Cannot open the destination")
-            output.use {
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                while (true) {
-                    currentCoroutineContext().ensureActive()
-                    val read = input.read(buffer)
-                    if (read == -1) break
-                    output.write(buffer, 0, read)
-                }
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val read = input.read(buffer)
+                if (read == -1) break
+                destination.write(buffer, 0, read)
             }
         }
     }
@@ -98,14 +91,6 @@ internal class AndroidPdfToolsEngine(context: Context) : PdfToolsEngine {
     }
 
     override fun editorImage(uri: Uri): Bitmap = readImage(uri, 512)
-
-    private fun isSameDocument(source: Uri, destination: Uri): Boolean =
-        source == destination || (
-            source.authority == destination.authority &&
-                DocumentsContract.isDocumentUri(appContext, source) &&
-                DocumentsContract.isDocumentUri(appContext, destination) &&
-                DocumentsContract.getDocumentId(source) == DocumentsContract.getDocumentId(destination)
-            )
 
     private suspend fun writeDraft(file: File, draft: PdfDraft, images: Set<Uri>) {
         val bitmaps = mutableMapOf<Uri, Bitmap>()
