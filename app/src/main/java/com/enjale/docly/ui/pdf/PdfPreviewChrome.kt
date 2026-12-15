@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
@@ -14,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -24,7 +22,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import com.enjale.docly.R
 import com.enjale.docly.ui.design.*
 import kotlin.math.roundToInt
@@ -34,27 +34,30 @@ internal fun PdfPreviewHeader(
     @StringRes backLabel: Int,
     canClose: Boolean,
     canSave: Boolean,
+    wide: Boolean,
     onClose: () -> Unit,
     onSave: () -> Unit,
     menu: @Composable () -> Unit
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = DocklySpacing.md, vertical = DocklySpacing.xs),
+    val verticalInset = if (wide) PdfLandscapePreviewStyle.headerInset else DocklySpacing.xs
+    val headerGap = if (wide) DocklySpacing.md else DocklySpacing.sm
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = DocklySpacing.md, vertical = verticalInset),
         contentAlignment = Alignment.Center) {
         val stacked = maxWidth < PdfPreviewLayout.headerStackWidth || LocalDensity.current.fontScale > PdfPreviewLayout.headerTextScaleLimit
-        val headerWidth = Modifier.widthIn(max = PdfPreviewLayout.maxChromeWidth).fillMaxWidth()
+        val headerWidth = if (wide) Modifier.fillMaxWidth() else Modifier.widthIn(max = PdfPreviewLayout.maxChromeWidth).fillMaxWidth()
         if (stacked) {
             Column(headerWidth, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(DocklySpacing.xs)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DocklySpacing.sm)) {
-                    PreviewTitle(backLabel, canClose, onClose, Modifier.weight(1f))
+                    horizontalArrangement = Arrangement.spacedBy(headerGap)) {
+                    PreviewTitle(backLabel, canClose, onClose, Modifier.weight(1f), wide)
                     menu()
                 }
-                PreviewSaveButton(canSave, onSave)
+                PreviewSaveButton(canSave, onSave, wide)
             }
         } else {
-            Row(headerWidth, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DocklySpacing.sm)) {
-                PreviewTitle(backLabel, canClose, onClose, Modifier.weight(1f))
-                PreviewSaveButton(canSave, onSave)
+            Row(headerWidth, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(headerGap)) {
+                PreviewTitle(backLabel, canClose, onClose, Modifier.weight(1f), wide)
+                PreviewSaveButton(canSave, onSave, wide)
                 menu()
             }
         }
@@ -62,31 +65,41 @@ internal fun PdfPreviewHeader(
 }
 
 @Composable
-private fun PreviewTitle(@StringRes backLabel: Int, enabled: Boolean, onClose: () -> Unit, modifier: Modifier) {
-    Row(modifier.pdfPreviewChrome(optical = true).padding(end = DocklySpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+private fun PreviewTitle(@StringRes backLabel: Int, enabled: Boolean, onClose: () -> Unit, modifier: Modifier, wide: Boolean) {
+    val startInset = if (wide) DocklySpacing.sm else Dp.Hairline
+    Row(modifier.pdfPreviewChrome(optical = true).padding(start = startInset, end = DocklySpacing.sm),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(startInset)) {
         IconButton(onClick = onClose, enabled = enabled, modifier = Modifier.size(PdfEditorLayout.headerControl)) {
             Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(backLabel), Modifier.size(PdfEditorLayout.headerIcon))
         }
-        Text(stringResource(R.string.pdf_tools_preview), style = MaterialTheme.typography.titleMedium,
+        Text(stringResource(R.string.pdf_tools_preview),
+            style = if (wide) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-private fun PreviewSaveButton(enabled: Boolean, onSave: () -> Unit) {
+private fun PreviewSaveButton(enabled: Boolean, onSave: () -> Unit, wide: Boolean) {
     val colors = LocalDocklyColors.current
+    val buttonColors = when {
+        colors.isGlass -> ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = colors.textPrimary)
+        wide && LocalAppearanceMode.current == AppearanceMode.Dark ->
+            ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.background)
+        else -> ButtonDefaults.buttonColors()
+    }
     Button(
         onClick = onSave, enabled = enabled,
         modifier = Modifier.heightIn(min = PdfEditorLayout.headerControl)
             .then(if (enabled) Modifier.pdfPreviewPrimary() else Modifier),
         shape = CircleShape,
-        contentPadding = PaddingValues(horizontal = DocklySpacing.md),
-        colors = if (colors.isGlass) ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = colors.textPrimary)
-            else ButtonDefaults.buttonColors()
+        contentPadding = PaddingValues(horizontal = if (wide) DocklySpacing.lg else DocklySpacing.md),
+        colors = buttonColors
     ) {
         Icon(Icons.Outlined.FileDownload, null, Modifier.size(PdfEditorLayout.toolIcon))
         Spacer(Modifier.width(DocklySpacing.xs))
-        Text(stringResource(R.string.pdf_tools_save_as))
+        Text(stringResource(R.string.pdf_tools_save_as),
+            style = if (wide) MaterialTheme.typography.bodyLarge else LocalTextStyle.current,
+            fontWeight = FontWeight.SemiBold.takeIf { wide })
     }
 }
 
@@ -106,7 +119,7 @@ internal fun PdfPreviewMenu(
     var expanded by remember { mutableStateOf(false) }
     Box {
         PreviewCircleButton(Icons.Outlined.MoreVert, R.string.pdf_preview_options, enabled && !busy, busy) { expanded = true }
-        PreviewPopup(expanded, { expanded = false }) {
+        PdfPopupMenu(expanded, { expanded = false }) {
             fun select(action: () -> Unit) { expanded = false; action() }
             PreviewMenuItem(Icons.Outlined.Share, R.string.pdf_preview_share, hasPages) { select(onShare) }
             PreviewMenuItem(Icons.Outlined.Print, R.string.pdf_preview_print, hasPages) { select(onPrint) }
@@ -139,16 +152,6 @@ private fun PreviewMenuDivider() {
 }
 
 @Composable
-private fun PreviewPopup(expanded: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    val colors = LocalDocklyColors.current
-    val shape = RoundedCornerShape(DocklyShapes.dialog)
-    DropdownMenu(expanded, onDismiss, modifier = Modifier.widthIn(max = PdfPreviewLayout.menuWidth)
-        .then(if (colors.isGlass) Modifier.clip(shape).pdfGlassSheetPaint(shape) else Modifier),
-        shape = shape, containerColor = if (colors.isGlass) Color.Transparent else colors.surface,
-        content = content)
-}
-
-@Composable
 internal fun PreviewCircleButton(
     icon: ImageVector, @StringRes label: Int, enabled: Boolean = true, busy: Boolean = false,
     modifier: Modifier = Modifier, onClick: () -> Unit
@@ -171,40 +174,58 @@ internal fun PdfPreviewArrows(index: Int, count: Int, onPage: (Int) -> Unit) {
 }
 
 @Composable
-internal fun PdfPreviewCounter(index: Int, count: Int) {
-    Box(Modifier.heightIn(min = PdfPreviewLayout.counterHeight).pdfPreviewChrome()
-        .padding(horizontal = DocklySpacing.lg, vertical = DocklySpacing.xs), contentAlignment = Alignment.Center) {
-        Text(stringResource(R.string.pdf_tools_page_count, index + 1, count), style = MaterialTheme.typography.labelLarge)
+internal fun PdfPreviewCounter(index: Int, count: Int, wide: Boolean = false) {
+    val chrome = if (wide) Modifier.fillMaxWidth().pdfPreviewDockIndicator() else Modifier.pdfPreviewChrome()
+    Box(Modifier.heightIn(min = PdfPreviewLayout.counterHeight).then(chrome)
+        .padding(horizontal = if (wide) DocklySpacing.sm else DocklySpacing.lg, vertical = DocklySpacing.xs),
+        contentAlignment = Alignment.Center) {
+        Text(stringResource(R.string.pdf_tools_page_count, index + 1, count),
+            style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+            fontWeight = FontWeight.SemiBold.takeIf { wide })
     }
 }
 
 @Composable
-internal fun PdfPreviewToolbar(zoom: Float, onZoom: (Float) -> Unit, onFit: () -> Unit, onRotate: () -> Unit) {
+internal fun PdfPreviewToolbar(
+    zoom: Float,
+    onZoom: (Float) -> Unit,
+    onFit: () -> Unit,
+    onRotate: () -> Unit
+) {
     var zoomOpen by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().padding(horizontal = DocklySpacing.md, vertical = DocklySpacing.sm), contentAlignment = Alignment.Center) {
         Row(Modifier.widthIn(max = PdfPreviewLayout.maxChromeWidth).fillMaxWidth().heightIn(min = PdfPreviewLayout.toolbarHeight)
             .pdfPreviewChrome(optical = true).padding(DocklySpacing.xs), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 PreviewTool(Icons.Outlined.ZoomIn, R.string.pdf_preview_zoom, Modifier.fillMaxWidth()) { zoomOpen = true }
-                PreviewPopup(zoomOpen, { zoomOpen = false }) {
-                    Row(Modifier.padding(horizontal = DocklySpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { onZoom((zoom - PdfPreviewLayout.zoomStep).coerceAtLeast(PdfPreviewLayout.minZoom)) },
-                            enabled = zoom > PdfPreviewLayout.minZoom) {
-                            Icon(Icons.Outlined.Remove, stringResource(R.string.pdf_preview_zoom_decrease))
-                        }
-                        Text(stringResource(R.string.pdf_preview_zoom_percent, (zoom * 100).roundToInt()),
-                            Modifier.padding(horizontal = DocklySpacing.md))
-                        IconButton(onClick = { onZoom((zoom + PdfPreviewLayout.zoomStep).coerceAtMost(PdfPreviewLayout.maxZoom)) },
-                            enabled = zoom < PdfPreviewLayout.maxZoom) {
-                            Icon(Icons.Outlined.Add, stringResource(R.string.pdf_preview_zoom_increase))
-                        }
-                    }
+                PdfPopupMenu(zoomOpen, { zoomOpen = false }) {
+                    PreviewZoomControls(zoom, onZoom, Modifier.padding(horizontal = DocklySpacing.sm))
                 }
             }
             VerticalDivider(Modifier.height(PdfPreviewLayout.toolbarDividerHeight), color = LocalDocklyColors.current.divider)
             PreviewTool(Icons.Outlined.CropFree, R.string.pdf_preview_fit, Modifier.weight(1f), onFit)
             VerticalDivider(Modifier.height(PdfPreviewLayout.toolbarDividerHeight), color = LocalDocklyColors.current.divider)
             PreviewTool(Icons.Outlined.Refresh, R.string.pdf_preview_rotate, Modifier.weight(1f), onRotate)
+        }
+    }
+}
+
+@Composable
+internal fun PreviewZoomControls(zoom: Float, onZoom: (Float) -> Unit, modifier: Modifier = Modifier, wide: Boolean = false) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onZoom((zoom - PdfPreviewLayout.zoomStep).coerceAtLeast(PdfPreviewLayout.minZoom)) },
+            enabled = zoom > PdfPreviewLayout.minZoom) {
+            Icon(Icons.Outlined.Remove, stringResource(R.string.pdf_preview_zoom_decrease))
+        }
+        Text(stringResource(R.string.pdf_preview_zoom_percent, (zoom * 100).roundToInt()),
+            Modifier.weight(1f, fill = wide).padding(horizontal = if (wide) DocklySpacing.xs else DocklySpacing.md),
+            style = if (wide) MaterialTheme.typography.labelLarge else LocalTextStyle.current,
+            textAlign = if (wide) TextAlign.Center else TextAlign.Start,
+            fontWeight = FontWeight.SemiBold.takeIf { wide },
+            maxLines = 1)
+        IconButton(onClick = { onZoom((zoom + PdfPreviewLayout.zoomStep).coerceAtMost(PdfPreviewLayout.maxZoom)) },
+            enabled = zoom < PdfPreviewLayout.maxZoom) {
+            Icon(Icons.Outlined.Add, stringResource(R.string.pdf_preview_zoom_increase))
         }
     }
 }

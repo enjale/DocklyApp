@@ -104,6 +104,13 @@ internal fun Modifier.pdfPreviewChrome(optical: Boolean = false): Modifier {
 }
 
 @Composable
+internal fun Modifier.pdfPreviewDockIndicator(): Modifier {
+    val colors = LocalDocklyColors.current
+    return if (colors.isGlass) pdfGlassControl(CircleShape)
+    else background(colors.surfaceVariant, CircleShape)
+}
+
+@Composable
 internal fun Modifier.pdfPreviewPrimary(): Modifier {
     val colors = LocalDocklyColors.current
     return if (colors.isGlass) background(GlassStyle.pdfPrimaryTint, CircleShape)

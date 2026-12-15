@@ -411,3 +411,25 @@ internal object PdfPreviewLayout {
     const val maxZoom = 3f
     const val zoomStep = 0.5f
 }
+
+internal object PdfLandscapePreviewStyle {
+    val darkColors = DocklyPalette.dark.copy(
+        background = Color(0xFF0B0E18),
+        surface = Color(0xFF131A26),
+        border = Color(0xFF293547),
+        divider = Color(0xFF293547),
+        primary = Color(0xFF649DF7),
+        dockSelected = Color(0xFF1B396D),
+        dockSelectedIcon = DocklyPalette.dark.textPrimary
+    )
+    val headerInset = DocklySpacing.sm
+    val railCorner = DocklyShapes.search
+    val minRailWidth = 168.dp
+    val maxRailWidth = 244.dp
+    val railFontScaleSpace = 32.dp
+    const val railWidthFraction = 0.224f
+    val bodyTopInset = DocklySpacing.md
+    val bodyBottomInset = DocklySpacing.lg
+    val maxPaperEndInset = 56.dp
+    const val paperEndInsetFraction = 0.075f
+}
