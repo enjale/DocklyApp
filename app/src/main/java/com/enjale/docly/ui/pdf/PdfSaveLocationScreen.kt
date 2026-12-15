@@ -8,12 +8,17 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.LocalBackgroundTextMeasurementExecutor
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -38,6 +43,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -52,8 +58,15 @@ import com.enjale.docly.storage.PdfSaveLocations
 import com.enjale.docly.ui.design.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.withContext
 
+private val folderTextExecutor = Dispatchers.Default.limitedParallelism(1).asExecutor()
+
+@OptIn(ExperimentalFoundationApi::class)
+private val folderCacheWindow = LazyLayoutCacheWindow(aheadFraction = 0.8f, behindFraction = 0.5f)
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun PdfSaveLocationScreen(
     model: PdfToolsViewModel,
@@ -160,6 +173,7 @@ internal fun PdfSaveLocationScreen(
     }
 
     val colors = LocalDocklyColors.current
+    val folderTextStyle = LocalTextStyle.current.copy(color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
     PdfWorkspace(onDismiss = ::back) {
         val screenWidth = Modifier.widthIn(max = PdfPreviewLayout.maxChromeWidth).fillMaxWidth().align(Alignment.CenterHorizontally)
         Row(
@@ -181,6 +195,7 @@ internal fun PdfSaveLocationScreen(
         } else folderLists.SaveableStateProvider(if (granted) path.orEmpty() else "storage-permission") {
             LazyColumn(
                 screenWidth.weight(1f),
+                state = rememberLazyListState(cacheWindow = folderCacheWindow),
                 contentPadding = PaddingValues(horizontal = DocklySpacing.default, vertical = DocklySpacing.md),
                 verticalArrangement = Arrangement.spacedBy(DocklySpacing.sm)
             ) {
@@ -217,8 +232,8 @@ internal fun PdfSaveLocationScreen(
                         Text(stringResource(if (contents.current == null) R.string.pdf_save_no_locations else R.string.pdf_save_no_subfolders),
                             color = colors.textSecondary, style = MaterialTheme.typography.bodyMedium)
                     }
-                    else -> items(contents.folders, key = { it.path }) { folder ->
-                        SaveFolderRow(folder, enabled = !saving) { openFolder(folder) }
+                    else -> items(contents.folders, key = { it.path }, contentType = { "folder" }) { folder ->
+                        SaveFolderRow(folder.name, folderTextStyle, enabled = !saving) { openFolder(folder) }
                     }
                 }
             }
@@ -313,19 +328,20 @@ private fun SaveVolumeMenu(
 }
 
 @Composable
-private fun SaveFolderRow(folder: PdfSaveFolder, enabled: Boolean, onClick: () -> Unit) {
+private fun SaveFolderRow(name: String, textStyle: TextStyle, enabled: Boolean, onClick: () -> Unit) {
     val colors = LocalDocklyColors.current
     val shape = RoundedCornerShape(DocklyShapes.fileCard)
-    val surface = if (colors.isGlass) Modifier.pdfGlassPanel(shape) else Modifier.docklySurface(colors, shape)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = DocklyDimensions.fileCardHeight).then(surface)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(DocklySpacing.md),
+        Modifier.fillMaxWidth().heightIn(min = DocklyDimensions.fileCardHeight).docklyListSurface(colors, shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = DocklySpacing.md, vertical = DocklySpacing.sm),
         horizontalArrangement = Arrangement.spacedBy(DocklySpacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        DocklyDocumentIcon("folder")
-        Text(folder.name, Modifier.weight(1f), color = colors.textPrimary, fontWeight = FontWeight.SemiBold,
-            maxLines = 2, overflow = TextOverflow.Ellipsis)
+        DocklyDocumentIcon("folder", raised = false)
+        CompositionLocalProvider(LocalBackgroundTextMeasurementExecutor provides folderTextExecutor) {
+            BasicText(name, Modifier.weight(1f), style = textStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = colors.iconSecondary)
     }
 }

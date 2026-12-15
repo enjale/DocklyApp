@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,8 +92,10 @@ internal fun DocklyAddButton(onClick: () -> Unit, modifier: Modifier = Modifier)
     }
 }
 
+private val folderIconGradient = Brush.linearGradient(listOf(documentGradient("folder"), documentGradient("folder", dark = true)))
+
 @Composable
-internal fun DocklyDocumentIcon(type: String, modifier: Modifier = Modifier) {
+internal fun DocklyDocumentIcon(type: String, modifier: Modifier = Modifier, raised: Boolean = true) {
     val mark = when (type.lowercase()) {
         "word" -> "W"
         "excel" -> "X"
@@ -102,12 +105,15 @@ internal fun DocklyDocumentIcon(type: String, modifier: Modifier = Modifier) {
         else -> "DOC"
     }
     val shape = RoundedCornerShape(9.dp)
+    val gradient = if (mark == null) folderIconGradient else remember(type) {
+        Brush.linearGradient(listOf(documentGradient(type), documentGradient(type, dark = true)))
+    }
     Box(
         modifier = modifier
             .size(DocklyDimensions.fileIconWidth, DocklyDimensions.fileIconHeight)
-            .shadow(3.dp, shape)
+            .then(if (raised) Modifier.shadow(3.dp, shape) else Modifier)
             .clip(shape)
-            .background(Brush.linearGradient(listOf(documentGradient(type), documentGradient(type, dark = true)))),
+            .background(gradient),
         contentAlignment = Alignment.Center
     ) {
         if (mark == null) {
@@ -136,13 +142,13 @@ internal fun DocklyFileCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .docklySurface(colors, RoundedCornerShape(DocklyShapes.fileCard))
+            .docklyListSurface(colors, RoundedCornerShape(DocklyShapes.fileCard))
             .then(modifier)
             .heightIn(min = minHeight)
             .padding(start = 13.dp, end = 5.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        DocklyDocumentIcon(type)
+        DocklyDocumentIcon(type, raised = false)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(

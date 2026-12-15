@@ -6,8 +6,6 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -19,12 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.enjale.docly.R
 import com.enjale.docly.engine.office.officeMimeTypes
@@ -99,12 +93,10 @@ internal fun PdfToolActions(
         is State.Saved -> state.export
         else -> null
     }
-    val hideTabs = viewerOpen || route != PdfCreationRoute.Tools || export != null
-    Box(Modifier.fillMaxSize().clipToBounds().graphicsLayer {
-        alpha = if (hideTabs) 0f else 1f
-        translationX = if (hideTabs) size.width else 0f
-    }.then(if (hideTabs) Modifier.clearAndSetSemantics {} else Modifier)) {
-        content({ route = PdfCreationRoute.Start }, { officeNotice = true })
+    if (!viewerOpen && route == PdfCreationRoute.Tools && export == null) {
+        creationUi.SaveableStateProvider("tabs") {
+            content({ route = PdfCreationRoute.Start }, { officeNotice = true })
+        }
     }
     if (export != null) {
         val previewUi = rememberSaveableStateHolder()

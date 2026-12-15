@@ -2,7 +2,6 @@ package com.enjale.docly.ui.design
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -53,16 +52,19 @@ internal enum class DockSymbol(val path: String) {
     EditorImage("M5 3.5h14a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5zM3.5 15.5l5-5 4.5 4.5 3-3 4.5 4.5M14.5 8a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 0 0-2.4 0z"),
     EditorShape("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"),
     EditorLink("M10 13.5l4-4m-6 2-3 3a3.5 3.5 0 0 0 5 5l3-3m-2-9 3-3a3.5 3.5 0 1 1 5 5l-3 3"),
-    EditorPage("M6 3.5h12a2.5 2.5 0 0 1 2.5 2.5v12a2.5 2.5 0 0 1-2.5 2.5H6a2.5 2.5 0 0 1-2.5-2.5V6A2.5 2.5 0 0 1 6 3.5zM12 8v8M8 12h8")
+    EditorPage("M6 3.5h12a2.5 2.5 0 0 1 2.5 2.5v12a2.5 2.5 0 0 1-2.5 2.5H6a2.5 2.5 0 0 1-2.5-2.5V6A2.5 2.5 0 0 1 6 3.5zM12 8v8M8 12h8");
+
+    val outline by lazy { PathParser().parsePathString(path).toPath() }
 }
+
+private val dockStroke = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 @Composable
 internal fun DockOutline(symbol: DockSymbol, modifier: Modifier, filled: Boolean = false, tint: () -> Color) {
-    val path = remember(symbol) { PathParser().parsePathString(symbol.path).toPath() }
-    val stroke = remember { Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round) }
+    val path = symbol.outline
     Canvas(modifier) {
         scale(size.minDimension / 24f, pivot = Offset.Zero) {
-            drawPath(path, tint(), style = if (filled) Fill else stroke)
+            drawPath(path, tint(), style = if (filled) Fill else dockStroke)
         }
     }
 }

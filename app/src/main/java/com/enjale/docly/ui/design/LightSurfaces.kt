@@ -26,10 +26,13 @@ internal fun Modifier.lightShadow(
 )
 
 internal fun Modifier.docklySurface(colors: DocklyColors, shape: Shape): Modifier {
+    val base = if (colors == DocklyPalette.light) lightShadow(colors.shadow, shape) else this
+    return base.docklyListSurface(colors, shape)
+}
+
+internal fun Modifier.docklyListSurface(colors: DocklyColors, shape: Shape): Modifier {
     if (colors.isGlass) return glassCard(shape)
-    val light = colors == DocklyPalette.light
-    val base = if (light) lightShadow(colors.shadow, shape) else this
-    return base.clip(shape)
+    return clip(shape)
         .background(colors.surface)
-        .border(if (light) 0.5.dp else 1.dp, colors.border, shape)
+        .border(if (colors == DocklyPalette.light) 0.5.dp else 1.dp, colors.border, shape)
 }
