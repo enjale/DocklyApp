@@ -25,3 +25,7 @@ secrets.properties
 /google-services.json
 app/google-services.json
 /local-libreoffice/
+/README_NEXT_CHAT.md
+*.p12
+*.pfx
+key.properties

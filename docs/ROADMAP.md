@@ -7,7 +7,7 @@
 - [x] Local file access through Android Storage Access Framework.
 - [x] PDF viewing with Android `PdfRenderer`.
 - [x] PDF creation with editable text, images, shapes, links, pages, and templates.
-- [x] Save created PDFs through the system document picker and preview them in the app.
+- [x] Preview and save created PDFs through Dockly’s in-app folder browser.
 - [x] Convert DOCX, XLSX, and PPTX to PDF locally through LibreOfficeKit.
 - [x] Keep PDF and Office processing behind document engine interfaces.
 - [x] English and Spanish user-facing string resources.

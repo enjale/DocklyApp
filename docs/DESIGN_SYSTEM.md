@@ -37,7 +37,7 @@ PDF Tools uses two equal columns with 12dp gaps, 100dp minimum cards, 20dp corne
 
 ## Graphics
 
-Light uses opaque surfaces with a 0.5dp perimeter. Shadows use #182B60 at 5.5% opacity with an 8dp radius and 3dp vertical offset for cards. The dock uses 12%, 14dp and 5dp respectively. The add button uses the same shadow geometry in accent blue. Light has no backdrop blur, waves or glass reflections. Dock, search and add symbols follow the HTML SVG paths on a 24-unit grid with a 1.8-unit round stroke.
+Light uses opaque surfaces with a 0.5dp perimeter. Floating and standalone cards use #182B60 shadows at 5.5% opacity with an 8dp radius and 3dp vertical offset. The dock uses 12%, 14dp and 5dp respectively. The add button uses the same shadow geometry in accent blue. File and folder rows use a rounded fill and border, and their icons use the format gradient without elevation. Liquid Glass rows use the tinted card gradient and rim. Light has no backdrop blur, waves or glass reflections. Dock, search and add symbols follow the HTML SVG paths on a 24-unit grid with a 1.8-unit round stroke.
 
 ## Liquid Glass rendering
 

@@ -13,7 +13,7 @@ Dockly is a native Android document viewer and PDF toolkit focused on private, o
 - Native Home, Files, Favorites, PDF Tools, and Settings screens. Files and Favorites still use sample content.
 - Local document selection through Android Storage Access Framework.
 - PDF viewing and in-app previews through Android `PdfRenderer`.
-- **Create PDF is complete and verified on mobile.** It supports editable text, formatting, images, shapes, links, page management, portrait and landscape orientation, templates, preview, and saving through the system file picker. A dedicated vertical tablet layout is planned separately.
+- **The mobile Create PDF workflow is complete.** It supports text formatting, images, shapes, links, page management, templates, portrait and landscape orientation, and two-finger editor zoom. The in-app preview saves through Dockly's folder browser. A dedicated portrait tablet layout is planned separately.
 - Offline DOCX, XLSX, and PPTX to PDF conversion through LibreOfficeKit, with an in-app preview before saving.
 - Separate document engine contracts for PDF and Office conversion.
 
@@ -59,7 +59,7 @@ These commands create a local development APK for testing. No APK is currently p
 ## Privacy and security
 
 - Documents are processed locally.
-- Storage Access Framework is used instead of broad storage permissions.
+- Document selection uses the Storage Access Framework. The PDF export browser requests shared storage access to browse and save folders in Dockly.
 - No advertising, tracking, or mandatory accounts.
 - No credentials or API keys belong in the repository.
 - Active document content and macros are not executed.

@@ -6,7 +6,7 @@ Android `PdfDocument` writes PDFs created by the page editor, and Android `PdfRe
 
 ## LibreOfficeKit conversion
 
-Convert PDF uses LibreOfficeKit to open and export DOCX, XLSX, and PPTX without going through the lightweight OOXML renderer. The native worker runs in a private Android process. Dockly stages a temporary copy of the selected file in its cache, rejects unsupported or active-content Office packages, and passes the copy to LibreOfficeKit. It saves the native PDF in the cache, checks the result, and uses the existing Android preview and Storage Access Framework save flow. The app manifest has no Internet permission.
+Convert PDF uses LibreOfficeKit to open and export DOCX, XLSX, and PPTX without going through the lightweight OOXML renderer. The native worker runs in a private Android process. Dockly stages a temporary copy of the selected file in its cache, rejects unsupported or active-content Office packages, and passes the copy to LibreOfficeKit. It saves the native PDF in the cache, checks the result, and opens Dockly's PDF preview with its shared storage export browser. The app manifest has no Internet permission.
 
 The integration uses the native libraries and runtime assets from [LibreOffice Viewer 26.2.7.3 published by F-Droid](https://f-droid.org/packages/org.documentfoundation.libreoffice/) for `arm64-v8a` and `x86_64`. The JNI classes match the bindings and exports of that release. Dockly does not include LibreOffice Viewer's activities, resources, or application code. Missing fonts may still affect layout. Password-protected, macro-enabled, and legacy binary Office files are outside this flow.
 
