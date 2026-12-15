@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.enjale.docly.ui.design.DocklyDimensions
+import com.enjale.docly.ui.design.LocalDocklyWideLayout
 import com.enjale.docly.ui.pdf.PdfToolsScreen
 
 /**
@@ -29,7 +30,8 @@ internal fun DocklyTabs(
     onOpen: () -> Unit,
     onAppearance: () -> Unit,
     onCreatePdf: () -> Unit,
-    onConvertPdf: () -> Unit
+    onConvertPdf: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     // Draw Home first, then prepare one lightweight tab per frame. A tap always
     // takes priority over the warm-up order.
@@ -41,13 +43,14 @@ internal fun DocklyTabs(
         }
     }
 
+    val wide = LocalDocklyWideLayout.current
     fun Modifier.tab(index: Int) = fillMaxSize().graphicsLayer {
         val visible = selected() == index
         translationX = if (visible) 0f else size.width
         alpha = if (visible) 1f else 0f
-    }.padding(bottom = if (index <= 1) 0.dp else DocklyDimensions.tabBottomInset)
+    }.padding(bottom = if (wide || index <= 1) 0.dp else DocklyDimensions.tabBottomInset)
 
-    Box(Modifier.fillMaxSize().clipToBounds()) {
+    Box(modifier.fillMaxSize().clipToBounds()) {
         Box(Modifier.tab(0)) { DocklyHomeScreen(onOpen = onOpen, onFormat = {}) }
         if (prepared >= 1 || selected() == 1) Box(Modifier.tab(1)) { FilesScreen(onOpen = onOpen) }
         if (prepared >= 2 || selected() == 2) Box(Modifier.tab(2)) { FavoritesScreen() }

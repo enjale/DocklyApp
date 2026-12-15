@@ -44,36 +44,48 @@ private val settings = listOf(
 
 @Composable
 internal fun SettingsScreen(onAppearance: () -> Unit) {
+    DocklyTabPage("Settings", "Customize Dockly to your liking.") {
+        if (LocalDocklyWideLayout.current) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(DocklySpacing.md)) {
+                SettingsGroup(settings.take(4), Modifier.weight(1f).fillMaxHeight(), onAppearance)
+                SettingsGroup(settings.drop(4), Modifier.weight(1f).fillMaxHeight(), onAppearance)
+            }
+        } else {
+            SettingsGroup(settings, Modifier.fillMaxWidth(), onAppearance)
+        }
+    }
+}
+
+@Composable
+private fun SettingsGroup(items: List<Setting>, modifier: Modifier, onAppearance: () -> Unit) {
     val colors = LocalDocklyColors.current
     val appearance = LocalAppearanceMode.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    DocklyTabPage("Settings", "Customize Dockly to your liking.") {
-        Column(Modifier.fillMaxWidth().docklySurface(colors, RoundedCornerShape(DocklyShapes.tool))) {
-            settings.forEachIndexed { index, item ->
-                val opensAppearance = index == 0
-                if (index != 0) SettingsDivider()
-                SettingsRow(
-                    title = item.title,
-                    symbol = item.symbol,
-                    modifier = if (opensAppearance) {
-                        Modifier.clickable(role = Role.Button, onClick = onAppearance)
-                    } else {
-                        Modifier.semantics(mergeDescendants = true) { disabled() }
-                    }
-                ) {
-                    if (opensAppearance) {
-                        Text(
-                            appearance.label,
-                            color = colors.textSecondary,
-                            fontSize = DocklyTypography.secondary,
-                            letterSpacing = 0.sp
-                        )
-                    }
-                    DockOutline(
-                        DockSymbol.Chevron,
-                        Modifier.size(16.dp).graphicsLayer { scaleX = if (rtl) -1f else 1f }
-                    ) { colors.iconSecondary }
+    Column(modifier.docklySurface(colors, RoundedCornerShape(DocklyShapes.tool))) {
+        items.forEachIndexed { index, item ->
+            val opensAppearance = item.symbol == DockSymbol.Settings
+            if (index != 0) SettingsDivider()
+            SettingsRow(
+                title = item.title,
+                symbol = item.symbol,
+                modifier = if (opensAppearance) {
+                    Modifier.clickable(role = Role.Button, onClick = onAppearance)
+                } else {
+                    Modifier.semantics(mergeDescendants = true) { disabled() }
                 }
+            ) {
+                if (opensAppearance) {
+                    Text(
+                        appearance.label,
+                        color = colors.textSecondary,
+                        fontSize = DocklyTypography.secondary,
+                        letterSpacing = 0.sp
+                    )
+                }
+                DockOutline(
+                    DockSymbol.Chevron,
+                    Modifier.size(16.dp).graphicsLayer { scaleX = if (rtl) -1f else 1f }
+                ) { colors.iconSecondary }
             }
         }
     }

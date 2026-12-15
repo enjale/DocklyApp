@@ -36,18 +36,30 @@ import com.enjale.docly.ui.design.*
 @Composable
 fun DocklyHomeScreen(onOpen: () -> Unit, onFormat: (String) -> Unit) {
     val colors = LocalDocklyColors.current
+    val wide = LocalDocklyWideLayout.current
 
     Box(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = DocklyDimensions.homeInset, end = DocklyDimensions.homeInset, bottom = 100.dp)
+                .padding(start = DocklyDimensions.homeInset, end = DocklyDimensions.homeInset, bottom = if (wide) 0.dp else 100.dp)
                 .verticalScroll(rememberScrollState()),
             // Matches the HTML prototype's overflow:auto screen while keeping the dock fixed.
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            DocklyHomeHeader()
-            DocklySearchBar("Search documents")
+            if (wide) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = LibraryLayout.headerTop),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(DocklySpacing.sm)
+                ) {
+                    DocklySearchBar("Search documents", Modifier.weight(1f))
+                    DocklyHomeProfile()
+                }
+            } else {
+                DocklyHomeHeader()
+                DocklySearchBar("Search documents")
+            }
             DocklyHomeQuickActions(onFormat)
             Text(
                 text = "Recent files",
@@ -56,26 +68,35 @@ fun DocklyHomeScreen(onOpen: () -> Unit, onFormat: (String) -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 12.dp, start = 5.dp)
             )
-            DocklyRecentFileRow("Document.docx", "2.4 MB · Today, 10:12", "Word")
-            DocklyRecentFileRow("Presentation.pptx", "8.7 MB · Today, 09:48", "PowerPoint")
-            DocklyRecentFileRow("Report.pdf", "3.1 MB · Yesterday, 18:30", "PDF")
-            DocklyRecentFileRow("Workbook.xlsx", "5.6 MB · Yesterday, 16:24", "Excel")
-            Spacer(Modifier.height(64.dp))
+            Column(
+                Modifier.fillMaxWidth().padding(
+                    end = if (wide) DocklyWideLayout.openButtonSize + DocklySpacing.md else 0.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(if (wide) DocklySpacing.sm else 10.dp)
+            ) {
+                DocklyRecentFileRow("Document.docx", "2.4 MB · Today, 10:12", "Word")
+                DocklyRecentFileRow("Presentation.pptx", "8.7 MB · Today, 09:48", "PowerPoint")
+                DocklyRecentFileRow("Report.pdf", "3.1 MB · Yesterday, 18:30", "PDF")
+                DocklyRecentFileRow("Workbook.xlsx", "5.6 MB · Yesterday, 16:24", "Excel")
+            }
+            Spacer(Modifier.height(if (wide) DocklySpacing.md else 64.dp))
         }
 
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = DocklyDimensions.fabEndInset, bottom = DocklyDimensions.fabBottomInset)
+                .padding(
+                    end = if (wide) DocklyDimensions.homeInset else DocklyDimensions.fabEndInset,
+                    bottom = if (wide) DocklySpacing.default else DocklyDimensions.fabBottomInset
+                )
         ) {
-            DocklyAddButton(onClick = onOpen)
+            DocklyAddButton(onClick = onOpen, modifier = if (wide) Modifier.size(DocklyWideLayout.openButtonSize) else Modifier)
         }
     }
 }
 
 @Composable
 private fun DocklyHomeHeader() {
-    val colors = LocalDocklyColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -83,18 +104,19 @@ private fun DocklyHomeHeader() {
         verticalAlignment = Alignment.CenterVertically
     ) {
         DocklyLogo(Modifier.weight(1f))
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .then(
-                    if (colors.isGlass) Modifier.glassCard(CircleShape)
-                    else Modifier.clip(CircleShape).background(colors.surfaceVariant)
-                )
-                .clickable { },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Default.Person, "Profile", tint = colors.iconPrimary, modifier = Modifier.size(23.dp))
-        }
+        DocklyHomeProfile()
+    }
+}
+
+@Composable
+private fun DocklyHomeProfile() {
+    val colors = LocalDocklyColors.current
+    Box(
+        modifier = Modifier.size(48.dp)
+            .then(if (colors.isGlass) Modifier.glassCard(CircleShape) else Modifier.clip(CircleShape).background(colors.surfaceVariant)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(Icons.Default.Person, "Profile", tint = colors.iconPrimary, modifier = Modifier.size(23.dp))
     }
 }
 
@@ -118,7 +140,7 @@ private fun DocklyQuickAction(type: String, modifier: Modifier, onClick: () -> U
     val scale by animateFloatAsState(if (pressed) DocklyMotion.pressedScale else 1f, label = "quick_action_scale")
     Column(
         modifier = modifier
-            .heightIn(min = 80.dp)
+            .heightIn(min = if (LocalDocklyWideLayout.current) DocklyWideLayout.quickActionHeight else 80.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .docklySurface(colors, RoundedCornerShape(21.dp))
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
@@ -141,6 +163,7 @@ private fun DocklyRecentFileRow(name: String, detail: String, type: String) {
             name = name,
             detail = detail,
             type = type,
+            minHeight = if (LocalDocklyWideLayout.current) DocklyWideLayout.fileRowHeight else DocklyDimensions.fileCardHeight,
             modifier = Modifier.clickable { }
         ) {
             IconButton(onClick = { menuOpen = true }) {

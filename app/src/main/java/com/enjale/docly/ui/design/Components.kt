@@ -19,24 +19,25 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-internal fun DocklyLogo(modifier: Modifier = Modifier) {
+internal fun DocklyLogo(modifier: Modifier = Modifier, fontSize: TextUnit = DocklyTypography.homeLogo) {
     val colors = LocalDocklyColors.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = "dockly",
             color = colors.textPrimary,
-            fontSize = DocklyTypography.homeLogo,
+            fontSize = fontSize,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = (-2.1).sp
         )
         Text(
             text = ".",
             color = colors.primary,
-            fontSize = DocklyTypography.homeLogo,
+            fontSize = fontSize,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = (-1.5).sp
         )
@@ -44,13 +45,13 @@ internal fun DocklyLogo(modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun DocklySearchBar(placeholder: String) {
+internal fun DocklySearchBar(placeholder: String, modifier: Modifier = Modifier) {
     val colors = LocalDocklyColors.current
     val shape = RoundedCornerShape(DocklyShapes.search)
     val surface = if (colors.isGlass) Modifier.opticalSurface(shape, GlassStyle.floatingTint)
     else Modifier.docklySurface(colors, shape)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(DocklyDimensions.homeSearchHeight)
             .then(surface)

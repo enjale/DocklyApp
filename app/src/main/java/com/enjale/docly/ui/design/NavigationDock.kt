@@ -41,7 +41,7 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private val destinations = listOf(
+internal val docklyDestinations = listOf(
     "Home" to DockSymbol.Home,
     "Files" to DockSymbol.Files,
     "Favorites" to DockSymbol.Favorites,
@@ -76,10 +76,10 @@ fun DocklyNavigationDock(selected: Int, onSelect: (Int) -> Unit, modifier: Modif
         }
     }
     val glassDrag = rememberDraggableState { pixels ->
-        val slotWidth = dockWidth.toFloat() / destinations.size
+        val slotWidth = dockWidth.toFloat() / docklyDestinations.size
         val slot = draggedSlot
         if (slot != null && slotWidth > 0f) {
-            draggedSlot = (slot + pixels * direction / slotWidth).coerceIn(0f, destinations.lastIndex.toFloat())
+            draggedSlot = (slot + pixels * direction / slotWidth).coerceIn(0f, docklyDestinations.lastIndex.toFloat())
         }
     }
     val touch = if (colors.isGlass) {
@@ -128,7 +128,7 @@ fun DocklyNavigationDock(selected: Int, onSelect: (Int) -> Unit, modifier: Modif
     ) {
         Box(
             Modifier
-                .fillMaxWidth(1f / destinations.size)
+                .fillMaxWidth(1f / docklyDestinations.size)
                 .fillMaxHeight()
                 .graphicsLayer {
                     translationX = size.width * direction * (draggedSlot ?: position.value)
@@ -148,7 +148,7 @@ fun DocklyNavigationDock(selected: Int, onSelect: (Int) -> Unit, modifier: Modif
         )
 
         Row(Modifier.fillMaxSize().selectableGroup()) {
-            destinations.forEachIndexed { index, (label, symbol) ->
+            docklyDestinations.forEachIndexed { index, (label, symbol) ->
                 DockTab(label, symbol, index == selected, { onSelect(index) }, Modifier.weight(1f))
             }
         }

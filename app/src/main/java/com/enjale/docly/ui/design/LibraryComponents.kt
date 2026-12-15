@@ -29,6 +29,7 @@ internal fun DocklyTabPage(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalDocklyColors.current
+    val wide = LocalDocklyWideLayout.current
     Column(
         modifier
             .fillMaxSize()
@@ -37,8 +38,10 @@ internal fun DocklyTabPage(
             .padding(top = LibraryLayout.headerTop, bottom = bottomPadding)
     ) {
         Column(Modifier.padding(horizontal = LibraryLayout.headerInset)) {
-            DocklyLogo()
-            Spacer(Modifier.height(LibraryLayout.headerGap))
+            if (!wide) {
+                DocklyLogo()
+                Spacer(Modifier.height(LibraryLayout.headerGap))
+            }
             Text(
                 title,
                 color = colors.textPrimary,

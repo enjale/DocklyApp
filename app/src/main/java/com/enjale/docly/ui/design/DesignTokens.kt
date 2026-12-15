@@ -160,6 +160,25 @@ object DocklyTypography {
     val caption = 12.sp
     val nav = 11.sp
 }
+internal object DocklyWideLayout {
+    val minWidth = 590.dp
+    val navigationWidth = 156.dp
+    val navigationCorner = 24.dp
+    val navigationItemHeight = 44.dp
+    val openButtonSize = 48.dp
+    val fileRowHeight = 54.dp
+    val quickActionHeight = 74.dp
+    val pdfToolHeight = 72.dp
+    val pdfToolPadding = 12.dp
+    val editorToolWidth = 88.dp
+    val editorToolHeight = 48.dp
+    val editorInspectorMinWidth = 218.dp
+    val editorInspectorMaxWidth = 326.dp
+    const val editorInspectorWidthFraction = 0.38f
+    val editorSheetWidth = 440.dp
+    const val sheetHeightFraction = 0.88f
+    val templateWidth = 170.dp
+}
 object DocklyMotion {
     val glide = CubicBezierEasing(0.32f, 0.06f, 0.32f, 1f)
     const val pressedScale = 0.97f

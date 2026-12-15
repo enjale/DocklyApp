@@ -26,11 +26,13 @@ private val favorites = files.filter { it.favorite }
 
 @Composable
 internal fun FilesScreen(onOpen: () -> Unit) {
+    val wide = LocalDocklyWideLayout.current
+    val rowHeight = if (wide) DocklyWideLayout.fileRowHeight else LibraryLayout.filesRowHeight
     Box(Modifier.fillMaxSize()) {
         DocklyTabPage(
             "Files",
-            modifier = Modifier.padding(bottom = LibraryLayout.filesListBottomInset),
-            bottomPadding = DocklySpacing.xs
+            modifier = Modifier.padding(bottom = if (wide) 0.dp else LibraryLayout.filesListBottomInset),
+            bottomPadding = if (wide) DocklySpacing.md else DocklySpacing.xs
         ) {
             DocklySearchBar("Search files")
             Spacer(Modifier.height(DocklySpacing.md))
@@ -38,30 +40,34 @@ internal fun FilesScreen(onOpen: () -> Unit) {
             Spacer(Modifier.height(DocklySpacing.xs))
             FilesToolbar()
             Spacer(Modifier.height(DocklySpacing.xs))
-            Column(verticalArrangement = Arrangement.spacedBy(LibraryLayout.filesRowGap)) {
+            Column(
+                Modifier.padding(end = if (wide) DocklyWideLayout.openButtonSize + DocklySpacing.md else 0.dp),
+                verticalArrangement = Arrangement.spacedBy(LibraryLayout.filesRowGap)
+            ) {
                 folders.forEach { name ->
-                    SampleFileCard(SampleFile(name, "Folder", "Folder"), minHeight = LibraryLayout.filesRowHeight)
+                    SampleFileCard(SampleFile(name, "Folder", "Folder"), minHeight = rowHeight)
                 }
-                files.forEach { SampleFileCard(it, minHeight = LibraryLayout.filesRowHeight) }
+                files.forEach { SampleFileCard(it, minHeight = rowHeight) }
             }
         }
         DocklyAddButton(
             onClick = onOpen,
             modifier = Modifier.align(Alignment.BottomEnd).padding(
-                end = DocklyDimensions.fabEndInset,
-                bottom = DocklyDimensions.fabBottomInset
-            )
+                end = if (wide) DocklyDimensions.homeInset else DocklyDimensions.fabEndInset,
+                bottom = if (wide) DocklySpacing.default else DocklyDimensions.fabBottomInset
+            ).then(if (wide) Modifier.size(DocklyWideLayout.openButtonSize) else Modifier)
         )
     }
 }
 
 @Composable
 internal fun FavoritesScreen() {
+    val rowHeight = if (LocalDocklyWideLayout.current) DocklyWideLayout.fileRowHeight else DocklyDimensions.fileCardHeight
     DocklyTabPage("Favorites", "Your marked documents in one place.") {
         DocklyFormatFilters()
         Spacer(Modifier.height(LibraryLayout.headerGap))
         Column(verticalArrangement = Arrangement.spacedBy(LibraryLayout.rowGap)) {
-            favorites.forEach { SampleFileCard(it, showFavorite = true) }
+            favorites.forEach { SampleFileCard(it, showFavorite = true, minHeight = rowHeight) }
         }
     }
 }

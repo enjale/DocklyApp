@@ -16,19 +16,20 @@ import androidx.compose.ui.unit.sp
 import com.enjale.docly.R
 import com.enjale.docly.ui.design.*
 
-private val toolRows = listOf(
-    listOf(R.string.pdf_tools_create to DockSymbol.Add, R.string.pdf_tools_convert to DockSymbol.Convert),
-    listOf(R.string.pdf_tools_merge to DockSymbol.Merge, R.string.pdf_tools_split to DockSymbol.Split),
-    listOf(R.string.pdf_tools_compress to DockSymbol.Compress, R.string.pdf_tools_edit to DockSymbol.Edit),
-    listOf(R.string.pdf_tools_sign to DockSymbol.Sign, R.string.pdf_tools_scan to DockSymbol.File)
+private val pdfTools = listOf(
+    R.string.pdf_tools_create to DockSymbol.Add, R.string.pdf_tools_convert to DockSymbol.Convert,
+    R.string.pdf_tools_merge to DockSymbol.Merge, R.string.pdf_tools_split to DockSymbol.Split,
+    R.string.pdf_tools_compress to DockSymbol.Compress, R.string.pdf_tools_edit to DockSymbol.Edit,
+    R.string.pdf_tools_sign to DockSymbol.Sign, R.string.pdf_tools_scan to DockSymbol.File
 )
 
 @Composable
 internal fun PdfToolsScreen(onCreate: () -> Unit, onConvert: () -> Unit) {
     val colors = LocalDocklyColors.current
+    val wide = LocalDocklyWideLayout.current
     DocklyTabPage("PDF Tools", "Work with PDF files.") {
         Column(verticalArrangement = Arrangement.spacedBy(LibraryLayout.toolGap)) {
-            toolRows.forEach { row ->
+            pdfTools.chunked(if (wide) 4 else 2).forEach { row ->
                 Row(
                     Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(LibraryLayout.toolGap)
@@ -57,6 +58,7 @@ internal fun PdfToolsScreen(onCreate: () -> Unit, onConvert: () -> Unit) {
 @Composable
 private fun PdfToolCard(label: String, symbol: DockSymbol, modifier: Modifier, onClick: (() -> Unit)?) {
     val colors = LocalDocklyColors.current
+    val wide = LocalDocklyWideLayout.current
     val interaction = if (onClick != null) {
         Modifier.clickable(role = Role.Button, onClick = onClick)
     } else {
@@ -64,10 +66,10 @@ private fun PdfToolCard(label: String, symbol: DockSymbol, modifier: Modifier, o
     }
     Column(
         modifier
-            .heightIn(min = LibraryLayout.toolHeight)
+            .heightIn(min = if (wide) DocklyWideLayout.pdfToolHeight else LibraryLayout.toolHeight)
             .docklySurface(colors, RoundedCornerShape(DocklyShapes.tool))
             .then(interaction)
-            .padding(LibraryLayout.toolPadding),
+            .padding(if (wide) DocklyWideLayout.pdfToolPadding else LibraryLayout.toolPadding),
         verticalArrangement = Arrangement.spacedBy(DocklySpacing.md, Alignment.CenterVertically)
     ) {
         DockOutline(symbol, Modifier.size(LibraryLayout.outlineSize)) { colors.dockSelectedIcon }
